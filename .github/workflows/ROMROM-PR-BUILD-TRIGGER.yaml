@@ -33,6 +33,7 @@ jobs:
     name: 빌드 워크플로우 트리거
     # @suh-lab build app (둘 다) / @suh-lab build ios (iOS만) / @suh-lab build android (Android만)
     if: |
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
       contains(github.event.comment.body, '@suh-lab') &&
       contains(github.event.comment.body, 'build') &&
       (contains(github.event.comment.body, 'app') || contains(github.event.comment.body, 'ios') || contains(github.event.comment.body, 'android'))
