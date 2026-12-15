@@ -72,7 +72,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const prNumber = parseInt('${{ github.event.client_payload.pr_number }}');
+            const prNumber = parseInt(process.env.PAYLOAD_PR_NUMBER);
             const runId = '${{ github.run_id }}';
             const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}`;
             const startTime = Date.now();
@@ -99,6 +99,8 @@ jobs:
             console.log(`✅ 진행상황 댓글 생성 완료 (ID: ${comment.id})`);
             core.setOutput('comment_id', comment.id.toString());
             core.setOutput('start_time', startTime.toString());
+        env:
+          PAYLOAD_PR_NUMBER: ${{ github.event.client_payload.pr_number }}
 
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -107,7 +109,9 @@ jobs:
           ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref }}
 
       - name: Pull latest changes
-        run: git pull origin ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}
+        run: git pull origin "${BRANCH_NAME_INPUT}"
+        env:
+          BRANCH_NAME_INPUT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}
 
       - name: Select Xcode version
         run: sudo xcode-select -s /Applications/Xcode_${{ env.XCODE_VERSION }}.app/Contents/Developer
@@ -164,8 +168,8 @@ jobs:
           
           # repository_dispatch 이벤트인 경우 PR 번호를 빌드 번호로 사용
           if [ "${{ github.event_name }}" == "repository_dispatch" ]; then
-            BUILD_NUMBER="${{ github.event.client_payload.build_number }}"
-            PR_NUMBER="${{ github.event.client_payload.pr_number }}"
+            BUILD_NUMBER="${PAYLOAD_BUILD_NUMBER}"
+            PR_NUMBER="${PAYLOAD_PR_NUMBER}"
             echo "📋 repository_dispatch 이벤트 감지"
             echo "  PR 번호: #$PR_NUMBER"
             echo "  빌드 번호: $BUILD_NUMBER (PR 번호 사용)"
@@ -179,6 +183,9 @@ jobs:
           echo "build_number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
           echo "pr_number=$PR_NUMBER" >> $GITHUB_OUTPUT
           echo "📋 테스트 빌드: 버전=$VERSION, 빌드번호=$BUILD_NUMBER"
+        env:
+          PAYLOAD_BUILD_NUMBER: ${{ github.event.client_payload.build_number }}
+          PAYLOAD_PR_NUMBER: ${{ github.event.client_payload.pr_number }}
 
       # 브랜치명에서 이슈 번호 추출 및 GitHub API로 이슈 정보 가져오기
       - name: 브랜치명에서 이슈 정보 추출
@@ -186,10 +193,10 @@ jobs:
         run: |
           # repository_dispatch인 경우 client_payload에서 브랜치명 가져오기
           if [ "${{ github.event_name }}" == "repository_dispatch" ]; then
-            BRANCH_NAME="${{ github.event.client_payload.branch_name }}"
-            ISSUE_NUMBER="${{ github.event.client_payload.issue_number }}"
+            BRANCH_NAME="${PAYLOAD_BRANCH_NAME}"
+            ISSUE_NUMBER="${PAYLOAD_ISSUE_NUMBER}"
           else
-            BRANCH_NAME="${{ github.ref_name }}"
+            BRANCH_NAME="${REF_NAME_INPUT}"
             # 브랜치명에서 이슈 번호 추출 (#387 형식) - sed 사용 (macOS/Linux 호환)
             ISSUE_NUMBER=$(echo "$BRANCH_NAME" | sed -n 's/.*#\([0-9]*\).*/\1/p')
           fi
@@ -228,13 +235,17 @@ jobs:
               echo "issue_title=$ISSUE_TITLE" >> $GITHUB_OUTPUT
             fi
           fi
+        env:
+          PAYLOAD_BRANCH_NAME: ${{ github.event.client_payload.branch_name }}
+          PAYLOAD_ISSUE_NUMBER: ${{ github.event.client_payload.issue_number }}
+          REF_NAME_INPUT: ${{ github.ref_name }}
 
       # 릴리즈 노트 생성
       - name: 릴리즈 노트 생성
         id: release_notes
         run: |
-          BUILD_NUMBER="${{ steps.test_version.outputs.build_number }}"
-          BRANCH_NAME="${{ steps.issue_info.outputs.branch_name }}"
+          BUILD_NUMBER="${STEP_TEST_VERSION_BUILD_NUMBER}"
+          BRANCH_NAME="${STEP_ISSUE_INFO_BRANCH_NAME}"
           COMMIT_SHA="${{ github.sha }}"
           COMMIT_SHORT=$(echo "$COMMIT_SHA" | cut -c1-7)
           BUILD_DATE=$(date '+%Y-%m-%d %H:%M:%S')
@@ -253,10 +264,10 @@ jobs:
           EOF
           
           # 이슈 정보가 있으면 추가
-          if [ -n "${{ steps.issue_info.outputs.issue_number }}" ]; then
-            ISSUE_NUMBER="${{ steps.issue_info.outputs.issue_number }}"
-            ISSUE_TITLE="${{ steps.issue_info.outputs.issue_title }}"
-            ISSUE_URL="${{ steps.issue_info.outputs.issue_url }}"
+          if [ -n "${STEP_ISSUE_INFO_ISSUE_NUMBER}" ]; then
+            ISSUE_NUMBER="${STEP_ISSUE_INFO_ISSUE_NUMBER}"
+            ISSUE_TITLE="${STEP_ISSUE_INFO_ISSUE_TITLE}"
+            ISSUE_URL="${STEP_ISSUE_INFO_ISSUE_URL}"
           
             cat >> final_release_notes.txt << EOF
           관련 이슈:
@@ -270,6 +281,12 @@ jobs:
           echo "----------------------------------------"
           cat final_release_notes.txt
           echo "----------------------------------------"
+        env:
+          STEP_TEST_VERSION_BUILD_NUMBER: ${{ steps.test_version.outputs.build_number }}
+          STEP_ISSUE_INFO_BRANCH_NAME: ${{ steps.issue_info.outputs.branch_name }}
+          STEP_ISSUE_INFO_ISSUE_NUMBER: ${{ steps.issue_info.outputs.issue_number }}
+          STEP_ISSUE_INFO_ISSUE_TITLE: ${{ steps.issue_info.outputs.issue_title }}
+          STEP_ISSUE_INFO_ISSUE_URL: ${{ steps.issue_info.outputs.issue_url }}
 
       # 릴리즈 노트를 아티팩트로 업로드
       - name: Upload release notes
@@ -312,8 +329,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const commentId = parseInt('${{ needs.prepare-test-build.outputs.progress_comment_id }}');
-            const startTime = parseInt('${{ needs.prepare-test-build.outputs.progress_start_time }}');
+            const commentId = parseInt(process.env.PREPARE_PROGRESS_COMMENT_ID);
+            const startTime = parseInt(process.env.PREPARE_PROGRESS_START_TIME);
             const runId = '${{ github.run_id }}';
             const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}`;
 
@@ -345,6 +362,9 @@ jobs:
             console.log(`✅ 진행상황 업데이트: 준비 완료 (${elapsedStr})`);
             core.setOutput('elapsed', elapsedStr);
             core.setOutput('end_time', now.toString());
+        env:
+          PREPARE_PROGRESS_COMMENT_ID: ${{ needs.prepare-test-build.outputs.progress_comment_id }}
+          PREPARE_PROGRESS_START_TIME: ${{ needs.prepare-test-build.outputs.progress_start_time }}
 
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -353,7 +373,9 @@ jobs:
           ref: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref }}
 
       - name: Pull latest changes
-        run: git pull origin ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}
+        run: git pull origin "${BRANCH_NAME_INPUT}"
+        env:
+          BRANCH_NAME_INPUT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}
 
       - name: Select Xcode version
         run: sudo xcode-select -s /Applications/Xcode_${{ env.XCODE_VERSION }}.app/Contents/Developer
@@ -476,13 +498,15 @@ jobs:
       # Flutter build (no codesign) - version.yml 실제 버전 사용
       - name: Flutter build (no codesign)
         env:
+          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
           DEVELOPER_DIR: /Applications/Xcode_${{ env.XCODE_VERSION }}.app/Contents/Developer
         run: |
           # 테스트 빌드 > 최소 버전 강제 업데이트 예외 (#996)
           flutter build ios --release --no-codesign --no-tree-shake-icons \
             --dart-define=IS_TEST_BUILD=true \
-            --build-name="${{ needs.prepare-test-build.outputs.version }}" \
-            --build-number="${{ needs.prepare-test-build.outputs.build_number }}"
+            --build-name="${PREPARE_VERSION}" \
+            --build-number="${PREPARE_BUILD_NUMBER}"
 
       # Archive 생성 (manual signing)
       - name: Create Archive
@@ -513,13 +537,18 @@ jobs:
         run: |
           cat > build-metadata.json << EOF
           {
-            "pr_number": "${{ needs.prepare-test-build.outputs.pr_number }}",
-            "build_number": "${{ needs.prepare-test-build.outputs.build_number }}",
-            "issue_number": "${{ needs.prepare-test-build.outputs.issue_number }}",
-            "branch_name": "${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}"
+            "pr_number": "${PREPARE_PR_NUMBER}",
+            "build_number": "${PREPARE_BUILD_NUMBER}",
+            "issue_number": "${PREPARE_ISSUE_NUMBER}",
+            "branch_name": "${BRANCH_NAME_INPUT}"
           }
           EOF
           cat build-metadata.json
+        env:
+          PREPARE_PR_NUMBER: ${{ needs.prepare-test-build.outputs.pr_number }}
+          PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
+          PREPARE_ISSUE_NUMBER: ${{ needs.prepare-test-build.outputs.issue_number }}
+          BRANCH_NAME_INPUT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}
 
       # IPA 파일을 아티팩트로 업로드
       - name: Upload IPA artifact
@@ -539,13 +568,13 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const commentId = parseInt('${{ needs.prepare-test-build.outputs.progress_comment_id }}');
+            const commentId = parseInt(process.env.PREPARE_PROGRESS_COMMENT_ID);
             const step1EndTime = parseInt('${{ steps.progress_step1.outputs.end_time }}');
             const step1Elapsed = '${{ steps.progress_step1.outputs.elapsed }}';
-            const buildNumber = '${{ needs.prepare-test-build.outputs.build_number }}';
-            const version = '${{ needs.prepare-test-build.outputs.version }}';
-            const branchName = '${{ needs.prepare-test-build.outputs.branch_name }}';
-            const commitHash = '${{ needs.prepare-test-build.outputs.commit_hash }}';
+            const buildNumber = process.env.PREPARE_BUILD_NUMBER;
+            const version = process.env.PREPARE_VERSION;
+            const branchName = process.env.PREPARE_BRANCH_NAME;
+            const commitHash = process.env.PREPARE_COMMIT_HASH;
             const runId = '${{ github.run_id }}';
             const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}`;
 
@@ -586,6 +615,12 @@ jobs:
             console.log(`✅ 진행상황: IPA 빌드 성공 - 최종 댓글 즉시 등록 (${elapsedStr})`);
             core.setOutput('elapsed', elapsedStr);
             core.setOutput('end_time', now.toString());
+        env:
+          PREPARE_PROGRESS_COMMENT_ID: ${{ needs.prepare-test-build.outputs.progress_comment_id }}
+          PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
+          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_BRANCH_NAME: ${{ needs.prepare-test-build.outputs.branch_name }}
+          PREPARE_COMMIT_HASH: ${{ needs.prepare-test-build.outputs.commit_hash }}
 
       # 진행상황 - 빌드 실패 (최종) - IPA 빌드 실패 시 즉시 실패 댓글 등록
       - name: 진행상황 - 빌드 실패 (최종)
@@ -594,15 +629,15 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const commentId = parseInt('${{ needs.prepare-test-build.outputs.progress_comment_id }}');
-            const startTime = parseInt('${{ needs.prepare-test-build.outputs.progress_start_time }}');
+            const commentId = parseInt(process.env.PREPARE_PROGRESS_COMMENT_ID);
+            const startTime = parseInt(process.env.PREPARE_PROGRESS_START_TIME);
             const step1EndTime = parseInt('${{ steps.progress_step1.outputs.end_time }}') || 0;
-            const prNumber = parseInt('${{ github.event.client_payload.pr_number }}');
+            const prNumber = parseInt(process.env.PAYLOAD_PR_NUMBER);
             const step1Elapsed = '${{ steps.progress_step1.outputs.elapsed }}';
-            const buildNumber = '${{ needs.prepare-test-build.outputs.build_number }}';
-            const version = '${{ needs.prepare-test-build.outputs.version }}';
-            const branchName = '${{ needs.prepare-test-build.outputs.branch_name }}';
-            const issueNumber = '${{ needs.prepare-test-build.outputs.issue_number }}';
+            const buildNumber = process.env.PREPARE_BUILD_NUMBER;
+            const version = process.env.PREPARE_VERSION;
+            const branchName = process.env.PREPARE_BRANCH_NAME;
+            const issueNumber = process.env.PREPARE_ISSUE_NUMBER;
             const runId = '${{ github.run_id }}';
             const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}`;
 
@@ -669,6 +704,14 @@ jobs:
               });
               console.log(`❌ 이슈 #${issueNumber}에도 빌드 실패 댓글 작성 완료`);
             }
+        env:
+          PREPARE_PROGRESS_COMMENT_ID: ${{ needs.prepare-test-build.outputs.progress_comment_id }}
+          PREPARE_PROGRESS_START_TIME: ${{ needs.prepare-test-build.outputs.progress_start_time }}
+          PAYLOAD_PR_NUMBER: ${{ github.event.client_payload.pr_number }}
+          PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
+          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_BRANCH_NAME: ${{ needs.prepare-test-build.outputs.branch_name }}
+          PREPARE_ISSUE_NUMBER: ${{ needs.prepare-test-build.outputs.issue_number }}
 
   deploy-testflight-test:
     name: TestFlight 테스트 배포
@@ -756,7 +799,7 @@ jobs:
             echo "Release Notes 포함하여 업로드:"
             echo "$RELEASE_NOTES"
           else
-            RELEASE_NOTES="테스트 빌드 #${{ needs.prepare-test-build.outputs.build_number }}"
+            RELEASE_NOTES="테스트 빌드 #${PREPARE_BUILD_NUMBER}"
             echo "기본 Release Notes로 업로드: $RELEASE_NOTES"
           fi
 
@@ -775,6 +818,8 @@ jobs:
           # Fastlane 실행
           cd ios
           bundle exec fastlane upload_testflight || echo "⚠️ 권한 에러 발생했지만 업로드는 성공적으로 완료됨"
+        env:
+          PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
 
       # TestFlight 배포 완료 - PR 댓글 업데이트
       - name: TestFlight 배포 완료 - 댓글 업데이트
@@ -783,17 +828,17 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const commentId = parseInt('${{ needs.prepare-test-build.outputs.progress_comment_id }}');
-            const startTime = parseInt('${{ needs.prepare-test-build.outputs.progress_start_time }}');
+            const commentId = parseInt(process.env.PREPARE_PROGRESS_COMMENT_ID);
+            const startTime = parseInt(process.env.PREPARE_PROGRESS_START_TIME);
             const step2EndTime = parseInt('${{ needs.build-ios-test.outputs.step2_end_time }}');
             const step1Elapsed = '${{ needs.build-ios-test.outputs.step1_elapsed }}';
             const step2Elapsed = '${{ needs.build-ios-test.outputs.step2_elapsed }}';
-            const buildNumber = '${{ needs.prepare-test-build.outputs.build_number }}';
-            const version = '${{ needs.prepare-test-build.outputs.version }}';
-            const branchName = '${{ needs.prepare-test-build.outputs.branch_name }}';
-            const commitHash = '${{ needs.prepare-test-build.outputs.commit_hash }}';
-            const issueNumber = '${{ needs.prepare-test-build.outputs.issue_number }}';
-            const prNumber = parseInt('${{ github.event.client_payload.pr_number }}');
+            const buildNumber = process.env.PREPARE_BUILD_NUMBER;
+            const version = process.env.PREPARE_VERSION;
+            const branchName = process.env.PREPARE_BRANCH_NAME;
+            const commitHash = process.env.PREPARE_COMMIT_HASH;
+            const issueNumber = process.env.PREPARE_ISSUE_NUMBER;
+            const prNumber = parseInt(process.env.PAYLOAD_PR_NUMBER);
             const runId = '${{ github.run_id }}';
             const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}`;
 
@@ -860,6 +905,15 @@ jobs:
               });
               console.log(`✅ 이슈 #${issueNumber}에도 최종 배포 완료 댓글 작성`);
             }
+        env:
+          PREPARE_PROGRESS_COMMENT_ID: ${{ needs.prepare-test-build.outputs.progress_comment_id }}
+          PREPARE_PROGRESS_START_TIME: ${{ needs.prepare-test-build.outputs.progress_start_time }}
+          PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
+          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_BRANCH_NAME: ${{ needs.prepare-test-build.outputs.branch_name }}
+          PREPARE_COMMIT_HASH: ${{ needs.prepare-test-build.outputs.commit_hash }}
+          PREPARE_ISSUE_NUMBER: ${{ needs.prepare-test-build.outputs.issue_number }}
+          PAYLOAD_PR_NUMBER: ${{ github.event.client_payload.pr_number }}
 
       # TestFlight 배포 실패 - PR 댓글 업데이트
       - name: TestFlight 배포 실패 - 댓글 업데이트
@@ -868,16 +922,16 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const commentId = parseInt('${{ needs.prepare-test-build.outputs.progress_comment_id }}');
-            const startTime = parseInt('${{ needs.prepare-test-build.outputs.progress_start_time }}');
+            const commentId = parseInt(process.env.PREPARE_PROGRESS_COMMENT_ID);
+            const startTime = parseInt(process.env.PREPARE_PROGRESS_START_TIME);
             const step2EndTime = parseInt('${{ needs.build-ios-test.outputs.step2_end_time }}');
             const step1Elapsed = '${{ needs.build-ios-test.outputs.step1_elapsed }}';
             const step2Elapsed = '${{ needs.build-ios-test.outputs.step2_elapsed }}';
-            const buildNumber = '${{ needs.prepare-test-build.outputs.build_number }}';
-            const version = '${{ needs.prepare-test-build.outputs.version }}';
-            const branchName = '${{ needs.prepare-test-build.outputs.branch_name }}';
-            const issueNumber = '${{ needs.prepare-test-build.outputs.issue_number }}';
-            const prNumber = parseInt('${{ github.event.client_payload.pr_number }}');
+            const buildNumber = process.env.PREPARE_BUILD_NUMBER;
+            const version = process.env.PREPARE_VERSION;
+            const branchName = process.env.PREPARE_BRANCH_NAME;
+            const issueNumber = process.env.PREPARE_ISSUE_NUMBER;
+            const prNumber = parseInt(process.env.PAYLOAD_PR_NUMBER);
             const runId = '${{ github.run_id }}';
             const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${runId}`;
 
@@ -943,16 +997,28 @@ jobs:
               });
               console.log(`❌ 이슈 #${issueNumber}에도 배포 실패 댓글 작성`);
             }
+        env:
+          PREPARE_PROGRESS_COMMENT_ID: ${{ needs.prepare-test-build.outputs.progress_comment_id }}
+          PREPARE_PROGRESS_START_TIME: ${{ needs.prepare-test-build.outputs.progress_start_time }}
+          PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
+          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_BRANCH_NAME: ${{ needs.prepare-test-build.outputs.branch_name }}
+          PREPARE_ISSUE_NUMBER: ${{ needs.prepare-test-build.outputs.issue_number }}
+          PAYLOAD_PR_NUMBER: ${{ github.event.client_payload.pr_number }}
 
       # 콘솔 알림 (workflow_dispatch용)
       - name: Notify TestFlight Upload Success (Console)
         if: success()
         run: |
           echo "✅ TestFlight 테스트 빌드 업로드 성공!"
-          echo "버전: ${{ needs.prepare-test-build.outputs.version }}"
-          echo "빌드 번호: ${{ needs.prepare-test-build.outputs.build_number }}"
-          echo "브랜치: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}"
+          echo "버전: ${PREPARE_VERSION}"
+          echo "빌드 번호: ${PREPARE_BUILD_NUMBER}"
+          echo "브랜치: ${BRANCH_NAME_INPUT}"
           echo "커밋: ${{ github.sha }}"
+        env:
+          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
+          BRANCH_NAME_INPUT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}
 
       - name: Notify on Failure (Console)
         if: failure()
