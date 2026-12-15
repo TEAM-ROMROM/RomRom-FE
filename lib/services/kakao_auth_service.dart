@@ -8,6 +8,7 @@ import 'package:romrom_fe/exceptions/email_already_registered_exception.dart';
 import 'package:romrom_fe/enums/login_platforms.dart';
 import 'package:romrom_fe/models/user_info.dart';
 import 'package:romrom_fe/services/apis/rom_auth_api.dart';
+import 'package:romrom_fe/services/kakao_login_fallback_policy.dart';
 import 'package:romrom_fe/services/login_platform_manager.dart';
 import 'package:romrom_fe/utils/log_masking.dart';
 
@@ -95,11 +96,16 @@ class KakaoAuthService {
 
   /// 카카오 로그인
   ///
-  /// 카카오톡 설치 시 앱 로그인, 미설치 시 인앱 웹 로그인으로 자동 전환
+  /// 카카오톡 설치 시 앱 로그인, 미설치 또는 앱 로그인 불가(계정 미연결 등) 시 인앱 웹 로그인으로 자동 전환
   Future<bool> loginWithKakao(BuildContext context) async {
-    if (await isKakaoTalkInstalled()) {
+    if (!await isKakaoTalkInstalled()) {
+      return await loginWithKakaoAccount();
+    }
+    try {
       return await loginWithKakaoTalk();
-    } else {
+    } catch (error) {
+      if (!shouldFallbackToKakaoAccountLogin(error)) rethrow;
+      debugPrint('[KakaoAuth] 카카오톡 앱 로그인 불가 > 웹 로그인 전환: $error');
       return await loginWithKakaoAccount();
     }
   }
