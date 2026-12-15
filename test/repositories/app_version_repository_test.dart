@@ -79,4 +79,25 @@ void main() {
     expect(await normalRepository.checkUpdateType(), UpdateType.force);
     expect(fakeApi.fetchCallCount, 1);
   });
+
+  group('권장 업데이트 스토어 확인 (#1038)', () {
+    AppVersionRepository buildRepository(bool? isStoreUpdateAvailable) =>
+        AppVersionRepository(fakeApi, fetchIsStoreUpdateAvailable: () async => isStoreUpdateAvailable);
+
+    test('권장 + 스토어에 새 버전 없음 > none (심사 중 안내 생략)', () async {
+      fakeApi.updateType = UpdateType.recommend;
+      expect(await buildRepository(false).fetchServerUpdateType(), UpdateType.none);
+    });
+
+    test('권장 + 스토어에 새 버전 있음·판단 불가 > recommend 유지', () async {
+      fakeApi.updateType = UpdateType.recommend;
+      expect(await buildRepository(true).fetchServerUpdateType(), UpdateType.recommend);
+      expect(await buildRepository(null).fetchServerUpdateType(), UpdateType.recommend);
+    });
+
+    test('강제 업데이트는 스토어가 없다고 해도 유지', () async {
+      fakeApi.updateType = UpdateType.force;
+      expect(await buildRepository(false).fetchServerUpdateType(), UpdateType.force);
+    });
+  });
 }
