@@ -4,14 +4,21 @@ on:
   push:
     branches: ["test"] #FIXME: 임시 테스트
   workflow_dispatch:  # 수동 실행 옵션 추가
+    inputs:
+      is_build_only:
+        description: "빌드·SDK 확인만 (NAS 업로드 생략)"
+        type: boolean
+        default: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # ROMROM-IOS-TESTFLIGHT.yaml 과 같은 값으로 함께 변경
+  XCODE_VERSION: "27.2"
 
 jobs:
   build-ios:
     name: Build iOS IPA
-    runs-on: macos-26  # macOS 러너 사용
+    runs-on: xcode-27  # Xcode 27 이미지 (iOS 27 SDK, ITMS-90725)
 
     steps:
       # Repository 체크아웃
@@ -24,6 +31,10 @@ jobs:
         run: |
           echo "Repository checked out"
           ls -la
+
+      # Xcode 고정 (이미지 기본값 의존 금지)
+      - name: Select Xcode version
+        run: sudo xcode-select -s /Applications/Xcode_${{ env.XCODE_VERSION }}.app/Contents/Developer
 
       # .env 파일 생성
       - name: Create .env file from GitHub Secret
@@ -120,6 +131,16 @@ jobs:
           flutter build ios --release --no-codesign
           echo "iOS app built without codesigning"
 
+      # 빌드된 앱의 SDK 확인 (ITMS-90725: DTSDKName 이 iphoneos27.x 여야 함)
+      - name: Verify iOS SDK of built app
+        run: |
+          SDK_NAME=$(/usr/libexec/PlistBuddy -c "Print :DTSDKName" build/ios/iphoneos/Runner.app/Info.plist)
+          echo "DTSDKName = $SDK_NAME"
+          xcodebuild -version
+          # ROMROM-IOS-TESTFLIGHT.yaml 이 설치하는 패키지가 Xcode 27 에 있는지 확인
+          ls /Applications/Xcode_${{ env.XCODE_VERSION }}.app/Contents/Resources/Packages/ || true
+          case "$SDK_NAME" in iphoneos27.*) ;; *) echo "::error::iOS 27 SDK 아님: $SDK_NAME"; exit 1;; esac
+
       # IPA 파일 생성
       - name: Create IPA file
         run: |
@@ -141,6 +162,7 @@ jobs:
     name: Deploy iOS IPA
     runs-on: ubuntu-latest
     needs: build-ios
+    if: ${{ !inputs.is_build_only }}
 
     steps:
       - name: Checkout code

@@ -26,7 +26,7 @@ on:
 
 env:
   FLUTTER_VERSION: "3.38.9"
-  XCODE_VERSION: "26.0"
+  XCODE_VERSION: "27.2"
   PROJECT_TYPE: "flutter"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # 배포 모드 결정 (우선순위: 수동 dispatch input > repo variable IOS_DEPLOY_MODE > 폴백 testflight_only)
@@ -44,7 +44,7 @@ env:
 jobs:
   prepare-build:
     name: 환경 설정 및 준비
-    runs-on: macos-26
+    runs-on: xcode-27
     # CHANGELOG 워크플로우가 성공한 경우에만 실행
     if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name != 'workflow_run' }}
 
@@ -216,7 +216,7 @@ jobs:
 
   build-ios:
     name: iOS 앱 빌드
-    runs-on: macos-26
+    runs-on: xcode-27
     needs: prepare-build
 
     steps:
@@ -409,7 +409,7 @@ jobs:
 
   deploy-testflight:
     name: TestFlight 배포
-    runs-on: macos-26
+    runs-on: xcode-27
     needs: [prepare-build, build-ios]
 
     steps:

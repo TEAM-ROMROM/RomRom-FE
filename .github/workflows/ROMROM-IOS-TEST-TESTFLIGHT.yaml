@@ -42,14 +42,14 @@ on:
 
 env:
   FLUTTER_VERSION: "3.38.9"
-  XCODE_VERSION: "26.0"
+  XCODE_VERSION: "27.2"
   PROJECT_TYPE: "flutter"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   prepare-test-build:
     name: 테스트 빌드 준비
-    runs-on: macos-26
+    runs-on: xcode-27
 
     outputs:
       version: ${{ steps.test_version.outputs.version }}
@@ -311,7 +311,7 @@ jobs:
 
   build-ios-test:
     name: iOS 테스트 빌드
-    runs-on: macos-26
+    runs-on: xcode-27
     needs: prepare-test-build
 
     outputs:
@@ -715,7 +715,7 @@ jobs:
 
   deploy-testflight-test:
     name: TestFlight 테스트 배포
-    runs-on: macos-26
+    runs-on: xcode-27
     needs: [prepare-test-build, build-ios-test]
 
     steps:
