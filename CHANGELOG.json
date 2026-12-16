@@ -1,11 +1,33 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-15T10:49:48Z",
-    "currentVersion": "1.10.157",
-    "totalReleases": 131,
+    "lastUpdated": "2026-12-16T23:12:10Z",
+    "currentVersion": "1.10.160",
+    "totalReleases": 132,
     "projectType": "flutter"
   },
   "releases": [
+    {
+      "version": "1.10.160",
+      "project_type": "flutter",
+      "date": "2026-12-16",
+      "pr_number": 1045,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **버그 수정**\n  * 스토어에 새 버전이 없는데 업데이트 안내가 뜨던 문제 수정 (Android)\n\n* **개선**\n  * 최신 iOS 환경에 맞춘 안정성 개선",
+      "parsed_changes": {
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "스토어에 새 버전이 없는데 업데이트 안내가 뜨던 문제 수정 (Android)"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "최신 iOS 환경에 맞춘 안정성 개선"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "1.10.157",
       "project_type": "flutter",
