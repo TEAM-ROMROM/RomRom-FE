@@ -39,7 +39,7 @@ env:
   # 심사 제출물이라 매번 같은 일반 문구 사용. TestFlight 'What to Test'는 항상 CHANGELOG 전체
   # Android(ROMROM-ANDROID-PLAYSTORE-CICD.yaml) 같은 이름 설정과 함께 바꾼다
   # 출시마다 이 문구를 갱신 (#1035, 1.10.156: 홈 피드 갱신·카카오 로그인 전환)
-  STORE_WHATS_NEW_OVERRIDE: "홈 화면 피드가 다른 탭에서 돌아왔을 때 옛 목록으로 남던 문제를 고쳤습니다. 카카오톡에 계정이 연결되지 않은 기기에서도 카카오 로그인이 되도록 개선했습니다."
+  STORE_WHATS_NEW_OVERRIDE: "앱 안정성을 개선했습니다."
 
 jobs:
   prepare-build:
