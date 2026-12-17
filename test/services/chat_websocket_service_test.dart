@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:romrom_fe/enums/token_refresh_outcome.dart';
+import 'package:romrom_fe/services/chat_reconnect_scheduler.dart';
 import 'package:romrom_fe/services/chat_websocket_service.dart';
 import 'package:stomp_dart_client/stomp_dart_client.dart';
 
@@ -12,13 +14,18 @@ class _FakeStompClient extends StompClient {
   bool isDeactivated = false;
   // true > 닫힌 소켓 흉내 (구독 요청 시 StompBadStateException)
   bool isSocketClosed = false;
+  // true > 끊긴 소켓에서 deactivate 가 던지는 상황 (#1046)
+  bool isDeactivateFailing = false;
   final List<String> subscribedDestinations = [];
 
   @override
   void activate() => isActivated = true;
 
   @override
-  void deactivate() => isDeactivated = true;
+  void deactivate() {
+    isDeactivated = true;
+    if (isDeactivateFailing) throw StompBadStateException('no active connection');
+  }
 
   @override
   StompUnsubscribe subscribe({
@@ -46,6 +53,9 @@ class _FakeStompClient extends StompClient {
     config.onWebSocketDone();
   }
 
+  /// 소켓 연결 실패 흉내 (handshake 거절, 서버 중단)
+  void simulateSocketError() => config.onWebSocketError('refused');
+
   /// 자동 재연결 성공 흉내 (같은 클라이언트)
   void simulateReconnected() {
     isSocketClosed = false;
@@ -69,7 +79,9 @@ void main() {
     webSocketService = ChatWebSocketService.forTesting(
       readAccessToken: () async => currentAccessToken,
       readCurrentMemberId: () async => currentMemberId,
-      refreshAccessToken: () async => isTokenRefreshSuccessful,
+      refreshAccessToken: () async =>
+          isTokenRefreshSuccessful ? TokenRefreshOutcome.success : TokenRefreshOutcome.rejected,
+      reconnectDelayOf: (_) => Duration.zero,
       createStompClient: (config) {
         final client = _FakeStompClient(config);
         createdClients.add(client);
@@ -236,7 +248,7 @@ void main() {
       client.simulateReconnected();
       expect(webSocketService.isConnected, isTrue);
       expect(client.subscribedDestinations, ['/sub/chat.room.room-1']);
-      expect(createdClients, hasLength(1), reason: '재연결은 같은 StompClient 자동 재연결');
+      expect(createdClients, hasLength(1), reason: '동기 콜백만 > 재연결 예약 전');
     });
 
     test('닫힘 감지 전 구독 실패 (StompBadStateException) > 예외 없이 미연결 표시, 재연결 시 구독', () async {
@@ -289,6 +301,100 @@ void main() {
 
       expect(connectionHistory, [true, false, true], reason: '같은 값(닫힘 후 끊김)은 다시 알리지 않음');
       expect(webSocketService.connectionStatus.value, webSocketService.isConnected);
+    });
+  });
+
+  group('끊김 뒤 재연결 (#1046)', () {
+    test('STOMP 오류 + deactivate 예외 > 새 클라이언트로 재연결, 구독 복구, 재연결 신호 1번', () async {
+      await webSocketService.connect();
+      createdClients.first.simulateConnected();
+      webSocketService.subscribeToChatRoom('room-1');
+      var reconnectSignalCount = 0;
+      webSocketService.onReconnected.listen((_) => reconnectSignalCount++);
+
+      createdClients.first
+        ..isDeactivateFailing = true
+        ..simulateStompError();
+      await pumpEventQueue();
+      createdClients.last.simulateConnected();
+      await pumpEventQueue();
+
+      expect(createdClients, hasLength(2));
+      expect(createdClients.last.subscribedDestinations, ['/sub/chat.room.room-1']);
+      expect(webSocketService.isConnected, isTrue);
+      expect(reconnectSignalCount, 1);
+    });
+
+    test('STOMP 오류, 소켓 오류, 소켓 닫힘이 겹침 > 재연결 1번', () async {
+      await webSocketService.connect();
+      createdClients.first
+        ..simulateConnected()
+        ..simulateStompError()
+        ..simulateSocketError()
+        ..simulateSocketClosedSilently();
+      await pumpEventQueue();
+
+      expect(createdClients, hasLength(2));
+    });
+
+    test('새 클라이언트도 실패 > 다시 시도, 이전 클라이언트 늦은 신호는 무시', () async {
+      await webSocketService.connect();
+      createdClients.first
+        ..simulateConnected()
+        ..simulateSocketClosedSilently();
+      await pumpEventQueue();
+      createdClients.first.simulateSocketError();
+      await pumpEventQueue();
+      expect(createdClients, hasLength(2), reason: '버린 클라이언트의 신호');
+
+      createdClients.last.simulateSocketError();
+      await pumpEventQueue();
+      expect(createdClients, hasLength(3));
+    });
+
+    test('연속 실패 3번째 시도 > 토큰 재발급 후 새 토큰으로 연결', () async {
+      await webSocketService.connect();
+      createdClients.first
+        ..simulateConnected()
+        ..simulateSocketClosedSilently();
+      for (var failureCount = 0; failureCount < 2; failureCount++) {
+        await pumpEventQueue();
+        currentAccessToken = 'token-renewed';
+        createdClients.last.simulateSocketError();
+      }
+      await pumpEventQueue();
+
+      expect(createdClients, hasLength(4));
+      expect(createdClients.last.config.stompConnectHeaders?['Authorization'], 'Bearer token-renewed');
+    });
+
+    test('재연결 대기 중 로그아웃 > 새 클라이언트 없음', () async {
+      await webSocketService.connect();
+      createdClients.first
+        ..simulateConnected()
+        ..simulateSocketClosedSilently();
+      await webSocketService.disconnect();
+      await pumpEventQueue();
+      await webSocketService.reconnectNow();
+
+      expect(createdClients, hasLength(1));
+    });
+
+    test('앱 복귀 reconnectNow > 끊긴 상태면 바로 새 클라이언트, 연결 상태면 그대로', () async {
+      await webSocketService.connect();
+      createdClients.first.simulateConnected();
+      await webSocketService.reconnectNow();
+      expect(createdClients, hasLength(1));
+
+      createdClients.first.simulateSocketClosedSilently();
+      await webSocketService.reconnectNow();
+      expect(createdClients, hasLength(2));
+    });
+
+    test('대기 시간 1, 2, 4, 8, 16초 > 이후 30초', () {
+      final delays = [for (var attempt = 1; attempt <= 7; attempt++) ChatReconnectScheduler.backoffDelayOf(attempt)];
+
+      expect(delays.map((delay) => delay.inSeconds), [1, 2, 4, 8, 16, 30, 30]);
     });
   });
 }

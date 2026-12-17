@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/services/chat_websocket_service.dart';
 import 'package:romrom_fe/debug/debug_config.dart';
 import 'package:romrom_fe/debug/debug_overlay_manager.dart';
 import 'package:romrom_fe/debug/runtime_url_manager.dart';
@@ -176,6 +177,8 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkVersionOnResume();
+      // background 에서 끊긴 채팅 소켓 바로 재연결
+      unawaited(ChatWebSocketService().reconnectNow());
       if (DebugConfig.isTestBuild) {
         DebugOverlayManager().resumeServerLog();
       }
