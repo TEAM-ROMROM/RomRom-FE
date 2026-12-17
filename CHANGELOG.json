@@ -1,11 +1,29 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-17T11:42:25Z",
-    "currentVersion": "1.10.161",
-    "totalReleases": 133,
+    "lastUpdated": "2026-12-17T12:20:43Z",
+    "currentVersion": "1.10.162",
+    "totalReleases": 134,
     "projectType": "flutter"
   },
   "releases": [
+    {
+      "version": "1.10.162",
+      "project_type": "flutter",
+      "date": "2026-12-17",
+      "pr_number": 1051,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **버그 수정**\n  * 긴 글자가 채팅 목록 밖으로 넘치던 문제를 고쳤어요.\n  * 어두운 화면에서 휴대폰 위쪽 시계와 배터리 글자가 안 보이던 문제를 고쳤어요.\n  * 채팅 중 서버와 연결이 끊겨도 자동으로 다시 연결돼요.",
+      "parsed_changes": {
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "긴 글자가 채팅 목록 밖으로 넘치던 문제를 고쳤어요.",
+            "어두운 화면에서 휴대폰 위쪽 시계와 배터리 글자가 안 보이던 문제를 고쳤어요.",
+            "채팅 중 서버와 연결이 끊겨도 자동으로 다시 연결돼요."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "1.10.161",
       "project_type": "flutter",
