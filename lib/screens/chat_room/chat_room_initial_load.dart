@@ -68,7 +68,7 @@ mixin _ChatRoomInitialLoad
       // 삭제·약속 상태 변경본 구독 (옛 메시지 교체)
       _startMessageUpdateSubscription();
       // WebSocket 재연결 시 메시지 재동기화 (단절 구간 유실 복구)
-      _reconnectSubscription ??= _wsService.onReconnected.listen((_) => _resyncMessages());
+      _reconnectSubscription ??= _wsService.onReconnected.listen((_) => _onChatReconnected());
 
       // 안내는 읽음·구독을 막지 않게 뒤에서 순서대로
       unawaited(_showEntryGuidesInOrder());
@@ -80,6 +80,16 @@ mixin _ChatRoomInitialLoad
         _errorMessage = ErrorUtils.getErrorMessage(e);
         _isLoading = false;
       });
+    }
+  }
+
+  /// 소켓 재연결: 놓친 메시지 동기화 + 입장 재통지 (서버가 연결 끊김을 방 퇴장 처리)
+  void _onChatReconnected() {
+    _resyncMessages();
+    // background 재연결은 제외 (입장 상태면 push 가 안 옴 > 복귀 시 resumed 가 통지)
+    final lifecycleState = WidgetsBinding.instance.lifecycleState;
+    if (lifecycleState == null || lifecycleState == AppLifecycleState.resumed) {
+      _updateReadCursorInBackground(isEntered: true);
     }
   }
 

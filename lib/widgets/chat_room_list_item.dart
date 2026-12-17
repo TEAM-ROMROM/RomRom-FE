@@ -222,6 +222,9 @@ class ChatRoomListItem extends StatelessWidget {
               ),
             ),
 
+            // 긴 글자가 이미지에 붙지 않는 간격
+            SizedBox(width: 8.w),
+
             // 오른쪽: 물품 이미지
             SizedBox(
               width: itemImageSize,
