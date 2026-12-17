@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:romrom_fe/enums/message_type.dart';
+import 'package:romrom_fe/enums/token_refresh_outcome.dart';
 import 'package:romrom_fe/models/app_urls.dart';
 import 'package:romrom_fe/models/apis/objects/chat_action_recommendation.dart';
 import 'package:romrom_fe/models/apis/objects/chat_message.dart';
@@ -9,7 +10,9 @@ import 'package:romrom_fe/models/apis/objects/chat_user_state.dart';
 import 'package:romrom_fe/models/user_info.dart';
 import 'package:romrom_fe/services/apis/rom_auth_api.dart';
 import 'package:romrom_fe/services/chat_message_frame_parser.dart';
+import 'package:romrom_fe/services/chat_reconnect_scheduler.dart';
 import 'package:romrom_fe/services/chat_room_topic_registries.dart';
+import 'package:romrom_fe/services/chat_send_payload.dart';
 import 'package:romrom_fe/services/token_manager.dart';
 import 'package:romrom_fe/utils/single_flight.dart';
 import 'package:stomp_dart_client/stomp_dart_client.dart';
@@ -22,30 +25,40 @@ class ChatWebSocketService {
   ChatWebSocketService._internal({
     Future<String?> Function()? readAccessToken,
     Future<String?> Function()? readCurrentMemberId,
-    Future<bool> Function()? refreshAccessToken,
+    Future<TokenRefreshOutcome> Function()? refreshAccessToken,
     StompClient Function(StompConfig config)? createStompClient,
+    Duration Function(int attemptCount)? reconnectDelayOf,
   }) : _readAccessToken = readAccessToken ?? TokenManager().getAccessToken,
        _readCurrentMemberId = readCurrentMemberId ?? UserInfo().getCurrentMemberId,
-       _refreshAccessToken = refreshAccessToken ?? RomAuthApi().refreshAccessToken,
-       _createStompClient = createStompClient ?? ((config) => StompClient(config: config));
+       _refreshAccessToken = refreshAccessToken ?? RomAuthApi().refreshAccessTokenWithOutcome,
+       _createStompClient = createStompClient ?? ((config) => StompClient(config: config)) {
+    _reconnectScheduler = ChatReconnectScheduler(reconnect: _reconnect, delayOf: reconnectDelayOf);
+  }
 
   /// 테스트용: 토큰·회원 ID 읽기, 토큰 재발급, STOMP 클라이언트 생성을 교체한 독립 인스턴스
   @visibleForTesting
   factory ChatWebSocketService.forTesting({
     required Future<String?> Function() readAccessToken,
     required Future<String?> Function() readCurrentMemberId,
-    required Future<bool> Function() refreshAccessToken,
+    required Future<TokenRefreshOutcome> Function() refreshAccessToken,
     required StompClient Function(StompConfig config) createStompClient,
+    Duration Function(int attemptCount)? reconnectDelayOf,
   }) => ChatWebSocketService._internal(
     readAccessToken: readAccessToken,
     readCurrentMemberId: readCurrentMemberId,
     refreshAccessToken: refreshAccessToken,
     createStompClient: createStompClient,
+    reconnectDelayOf: reconnectDelayOf,
   );
+
+  // 응답 없는 소켓 연결 시도 제한
+  static const Duration _connectionTimeout = Duration(seconds: 10);
+  // STOMP 오류 없이 이 횟수만큼 실패하면 토큰 재발급 (handshake 거절은 소켓 오류로만 옴)
+  static const int _attemptCountBeforeTokenRefresh = 3;
 
   final Future<String?> Function() _readAccessToken;
   final Future<String?> Function() _readCurrentMemberId;
-  final Future<bool> Function() _refreshAccessToken;
+  final Future<TokenRefreshOutcome> Function() _refreshAccessToken;
   final StompClient Function(StompConfig config) _createStompClient;
 
   StompClient? _stompClient;
@@ -62,8 +75,14 @@ class ChatWebSocketService {
   // 채팅방 부가 토픽 구독: 읽음, AI 추천, 메시지 변경
   final ChatRoomTopicRegistries _topicRegistries = ChatRoomTopicRegistries();
 
-  // 토큰 갱신 중 중복 실행 방지
-  bool _isRefreshingToken = false;
+  // 끊김 뒤 재연결 예약 (라이브러리 자동 재연결은 끔)
+  late final ChatReconnectScheduler _reconnectScheduler;
+
+  // STOMP 오류(인증 거절 가능) > 다음 재연결 전에 토큰 재발급
+  bool _isTokenRefreshNeeded = false;
+
+  // 로그아웃마다 증가 > 그 전에 시작한 연결 시도는 버림
+  int _sessionEpoch = 0;
 
   // 최초 연결 이후 재연결 여부 판단 (true면 _onConnect가 재연결로 간주)
   bool _hasConnectedBefore = false;
@@ -81,7 +100,7 @@ class ChatWebSocketService {
   int _connectionGeneration = 0;
 
   // 동시 connect 호출은 같은 연결 시도 공유 (채팅 탭·채팅방 동시 진입 시 중복 클라이언트 방지)
-  final SingleFlight<void> _connectFlight = SingleFlight<void>();
+  SingleFlight<void> _connectFlight = SingleFlight<void>();
 
   // 다음 CONNECTED 대기 (waitUntilConnected 호출부, 연결 시 전부 완료)
   final List<Completer<void>> _connectionWaiters = [];
@@ -100,17 +119,25 @@ class ChatWebSocketService {
     return waiter.future;
   }
 
-  ///  STOMP 연결 (진행 중이면 같은 시도 공유)
-  Future<void> connect() => _connectFlight.run(_connectForCurrentMember);
+  ///  STOMP 연결 (진행 중이면 같은 시도 공유, 재연결 대기 중이면 바로 시도)
+  Future<void> connect() =>
+      _reconnectScheduler.isWaiting ? reconnectNow() : _connectFlight.run(_connectForCurrentMember);
+
+  /// 앱 복귀 등: 끊긴 상태면 대기 없이 재연결 (로그인 전·로그아웃 뒤에는 무시)
+  Future<void> reconnectNow() async {
+    if (_isConnected || _connectedMemberId == null) return;
+    await _reconnectScheduler.runNow();
+  }
 
   /// 다른 회원 연결 정리 > 기존 연결 있으면 유지 > 없으면 새 연결
   Future<void> _connectForCurrentMember() async {
+    final sessionEpoch = _sessionEpoch;
     final currentMemberId = await _readCurrentMemberId();
     // 연결 여부와 무관 (토큰 재발급 실패로 클라이언트만 비워진 경우도 이전 회원 구독 정리)
     final previousMemberId = _connectedMemberId;
     if (previousMemberId != null && previousMemberId != currentMemberId) {
       debugPrint('[WebSocket] Member changed > reset previous connection');
-      await disconnect();
+      await _releaseConnection();
     }
 
     // _stompClient != null 이면 이미 연결 중이거나 재연결 대기 중
@@ -128,6 +155,8 @@ class ChatWebSocketService {
       if (accessToken == null) {
         throw Exception('Access token not found');
       }
+      // 읽는 사이 로그아웃 > 연결하지 않음
+      if (sessionEpoch != _sessionEpoch || _stompClient != null) return;
 
       // 2. 엔드포인트 URL 생성 (AppUrls.baseUrl 기준: https > wss, 디버그 URL 변경 반영)
       final wsUrl = AppUrls.chatWebSocketUrl;
@@ -158,19 +187,18 @@ class ChatWebSocketService {
           },
           stompConnectHeaders: {'Authorization': 'Bearer $accessToken'},
           webSocketConnectHeaders: {'Authorization': 'Bearer $accessToken'},
-          reconnectDelay: const Duration(seconds: 2),
+          // 재연결은 _reconnectScheduler 가 담당 (backoff, 새 토큰)
+          reconnectDelay: Duration.zero,
+          connectionTimeout: _connectionTimeout,
           heartbeatIncoming: const Duration(seconds: 10),
           heartbeatOutgoing: const Duration(seconds: 10),
         ),
       );
 
-      debugPrint('[WebSocket] StompClient 생성 완료');
-
       // 4. 연결 활성화
       _stompClient!.activate();
-    } catch (e, stackTrace) {
+    } catch (e) {
       debugPrint('[WebSocket] ❌ Connection failed: $e');
-      debugPrint('[WebSocket] Stack trace: $stackTrace');
       _isConnected = false;
       _stompClient = null;
       rethrow;
@@ -180,8 +208,9 @@ class ChatWebSocketService {
   /// STOMP 연결 성공 콜백
   void _onConnect(StompFrame frame) {
     debugPrint('[WebSocket] ✅ STOMP Connected');
-    debugPrint('[WebSocket] Frame: ${frame.headers}');
     _isConnected = true;
+    _isTokenRefreshNeeded = false;
+    _reconnectScheduler.reset();
 
     // 기존 구독 재연결
     _resubscribeAll();
@@ -210,7 +239,6 @@ class ChatWebSocketService {
   /// 연결 해제 콜백
   void _onDisconnect(StompFrame frame) {
     debugPrint('[WebSocket] Disconnected');
-    debugPrint('[WebSocket] Frame: ${frame.headers}');
     _isConnected = false;
   }
 
@@ -219,51 +247,53 @@ class ChatWebSocketService {
     debugPrint('[WebSocket] ❌ STOMP Error');
     debugPrint('[WebSocket] Headers: ${frame.headers}');
     debugPrint('[WebSocket] Body: ${frame.body}');
-    // STOMP 에러 수신 즉시 연결 상태를 false로 설정
-    // _onDisconnect 보다 먼저 처리하여 에러 발생 후 메시지 전송 시도를 차단
+    // 전송 시도 먼저 차단 > 토큰 만료일 수 있어 재발급 후 재연결
     _isConnected = false;
-    // 토큰 만료로 인한 인증 오류일 수 있으므로 재발급 후 재연결 시도
-    _refreshTokenAndReconnect();
+    _isTokenRefreshNeeded = true;
+    _reconnectScheduler.schedule();
   }
 
-  /// WebSocket 에러 콜백
+  /// WebSocket 에러 콜백 (연결 시도 실패 포함)
   void _onWebSocketError(dynamic error) {
     debugPrint('[WebSocket] ❌ WebSocket Error: $error');
     _isConnected = false;
+    _reconnectScheduler.schedule();
   }
 
-  /// 소켓 닫힘 콜백: 미연결 표시 (재연결은 StompClient가 reconnectDelay 후 시도 > CONNECTED 시 재구독)
+  /// 소켓 닫힘 콜백 (망 전환, 서버 재배포, broker 종료, heartbeat 누락)
   void _onWebSocketDone() {
-    debugPrint('[WebSocket] socket closed > waiting for auto reconnect');
+    debugPrint('[WebSocket] socket closed > reconnect scheduled');
     _isConnected = false;
+    _reconnectScheduler.schedule();
   }
 
-  /// 토큰 재발급 후 WebSocket 재연결
-  Future<void> _refreshTokenAndReconnect() async {
-    if (_isRefreshingToken) return;
-    _isRefreshingToken = true;
+  /// 재연결 1회: 이전 클라이언트 버림 > 필요하면 토큰 재발급 > 새 클라이언트
+  Future<void> _reconnect(int attemptCount) async {
+    final sessionEpoch = _sessionEpoch;
+    _discardClient();
 
-    try {
-      debugPrint('[WebSocket] 토큰 재발급 시도...');
-
-      // auto-reconnect가 구 토큰으로 재시도하지 않도록 먼저 비활성화 (이전 세대 콜백 무시)
-      _connectionGeneration++;
-      _stompClient?.deactivate();
-      _stompClient = null;
-      _isConnected = false;
-
-      final success = await _refreshAccessToken();
-      if (success) {
-        debugPrint('[WebSocket] 토큰 재발급 성공 - WebSocket 재연결');
-        await connect();
-      } else {
-        debugPrint('[WebSocket] 토큰 재발급 실패 (refresh 토큰 만료)');
-      }
-    } catch (e) {
-      debugPrint('[WebSocket] 토큰 재발급 및 재연결 실패: $e');
-    } finally {
-      _isRefreshingToken = false;
+    if (_isTokenRefreshNeeded || attemptCount >= _attemptCountBeforeTokenRefresh) {
+      final outcome = await _refreshAccessToken();
+      if (sessionEpoch != _sessionEpoch) return;
+      // 거절(refresh 만료 등) > 중단, 다음 API 401 에서 세션 만료 처리
+      if (outcome == TokenRefreshOutcome.rejected) return;
+      if (outcome == TokenRefreshOutcome.success) _isTokenRefreshNeeded = false;
     }
+    if (await _readAccessToken() == null || sessionEpoch != _sessionEpoch) return;
+    await _connectFlight.run(_connectForCurrentMember);
+  }
+
+  /// 현재 클라이언트 버림: 늦은 콜백 무시, 닫힌 소켓의 deactivate 예외와 무관하게 비움 (#1046)
+  void _discardClient() {
+    _connectionGeneration++;
+    try {
+      _stompClient?.deactivate();
+    } catch (error) {
+      debugPrint('[WebSocket] Deactivate error: $error');
+    }
+    _stompClient = null;
+    _stompSubscriptions.clear();
+    _isConnected = false;
   }
 
   /// 기존 구독 재연결
@@ -362,30 +392,17 @@ class ChatWebSocketService {
     double? latitude,
     double? longitude,
   }) {
-    if (type == MessageType.image && (imageUrls == null || imageUrls.isEmpty)) {
-      throw Exception('imageUrls is required for image messages');
-    }
-    if (type == MessageType.location && (latitude == null || longitude == null)) {
-      throw Exception('latitude and longitude are required for location messages');
-    }
+    final payload = buildChatSendPayload(
+      chatRoomId: chatRoomId,
+      content: content,
+      type: type,
+      imageUrls: imageUrls,
+      latitude: latitude,
+      longitude: longitude,
+    );
     if (!_isConnected || _stompClient == null) {
       debugPrint('[WebSocket] Cannot send message: Not connected');
       throw Exception('STOMP not connected');
-    }
-
-    final Map<String, dynamic> payload = {
-      'chatRoomId': chatRoomId,
-      'content': content,
-      'type': type.toString().split('.').last.toUpperCase(),
-    };
-
-    if (type == MessageType.image && imageUrls != null) {
-      payload['imageUrls'] = imageUrls;
-    }
-
-    if (type == MessageType.location) {
-      payload['latitude'] = latitude;
-      payload['longitude'] = longitude;
     }
 
     debugPrint('[WebSocket] Sending message to /app/chat.send\n$payload');
@@ -440,24 +457,26 @@ class ChatWebSocketService {
 
   /// 연결 해제: 클라이언트·구독·스트림·참조 카운트·연결 대기·재연결 판정 전부 초기화 (다음 connect는 최초 연결)
   /// 첫 await 전에 상태·목록을 비움 > 정리 도중 새로 들어온 구독은 닫지 않고 다음 연결 때 구독
-  Future<void> disconnect() async {
+  Future<void> disconnect() {
+    // 재연결 예약·진행 중 연결 시도 폐기
+    _sessionEpoch++;
+    _reconnectScheduler.cancel();
+    _connectFlight = SingleFlight<void>();
+    return _releaseConnection();
+  }
+
+  /// 클라이언트·구독 정리 (로그아웃, 회원 변경 공통)
+  Future<void> _releaseConnection() async {
     debugPrint('[WebSocket] Disconnecting...');
 
-    // 동기 구간: 클라이언트 비활성화 (이전 세대 콜백 무시), 상태 초기화, 정리 대상 목록 복사 후 비움
-    _connectionGeneration++;
-    try {
-      _stompClient?.deactivate();
-    } catch (e) {
-      debugPrint('[WebSocket] Deactivate error: $e');
-    }
-    _isConnected = false;
-    _stompClient = null;
+    // 동기 구간: 정리 대상 목록 복사 > 클라이언트 버림 > 상태 초기화
+    final stompUnsubscribes = _stompSubscriptions.values.toList();
+    _discardClient();
+    _isTokenRefreshNeeded = false;
     _connectedMemberId = null;
     _hasConnectedBefore = false;
     _connectionWaiters.clear();
     _subscriptionRefCounts.clear();
-    final stompUnsubscribes = _stompSubscriptions.values.toList();
-    _stompSubscriptions.clear();
     final roomControllers = _subscriptions.values.toList();
     _subscriptions.clear();
 
