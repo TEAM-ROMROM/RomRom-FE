@@ -108,11 +108,15 @@ class RequestListItemCardWidget extends StatelessWidget {
                           Row(
                             children: [
                               // 주소
-                              Text(
-                                address,
-                                style: CustomTextStyles.p3.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.opacity60White,
+                              Flexible(
+                                child: Text(
+                                  address,
+                                  style: CustomTextStyles.p3.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.opacity60White,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               // 요청 시각 (없으면 중간점까지 생략)

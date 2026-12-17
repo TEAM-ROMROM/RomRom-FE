@@ -67,10 +67,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen> {
         if (!didPop) await _showExitConfirmDialog();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: AppColors.transparent,
-          systemNavigationBarColor: AppColors.primaryBlack,
-        ),
+        value: AppTheme.darkScreenOverlayStyle,
         child: Scaffold(
           backgroundColor: AppColors.primaryBlack,
           body: SafeArea(

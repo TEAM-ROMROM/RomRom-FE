@@ -187,7 +187,9 @@ class SentRequestItemCard extends StatelessWidget {
   Widget _buildLocationAndTime() {
     return Row(
       children: [
-        Text(location, style: _buildSubTextStyle()),
+        Flexible(
+          child: Text(location, style: _buildSubTextStyle(), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
         // 요청 시각 (없으면 중간점까지 생략)
         if (requestedDate != null) ...[
           SizedBox(width: 2.w),

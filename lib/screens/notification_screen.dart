@@ -1,3 +1,4 @@
+import 'package:romrom_fe/models/app_theme.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -369,7 +370,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
     });
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: AppColors.transparent),
+      value: AppTheme.darkScreenOverlayStyle,
       child: Scaffold(
         backgroundColor: AppColors.primaryBlack,
         extendBodyBehindAppBar: true,

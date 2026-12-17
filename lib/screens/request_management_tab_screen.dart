@@ -1,3 +1,4 @@
+import 'package:romrom_fe/models/app_theme.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -285,7 +286,7 @@ class _RequestManagementTabScreenState extends ConsumerState<RequestManagementTa
     final isLoading = _activeLoadCount > 0 || isMyItemsFirstLoading;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: AppColors.transparent),
+      value: AppTheme.darkScreenOverlayStyle,
       child: Scaffold(
         backgroundColor: AppColors.primaryBlack,
         extendBodyBehindAppBar: true,

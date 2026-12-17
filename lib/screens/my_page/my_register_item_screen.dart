@@ -256,11 +256,15 @@ class _MyRegisterItemScreenState extends ConsumerState<MyRegisterItemScreen> wit
                     SizedBox(height: 6.h),
                     Row(
                       children: [
-                        Text(
-                          item.displayLocation,
-                          style: CustomTextStyles.p3.copyWith(
-                            color: AppColors.opacity60White,
-                            fontWeight: FontWeight.w500,
+                        Flexible(
+                          child: Text(
+                            item.displayLocation,
+                            style: CustomTextStyles.p3.copyWith(
+                              color: AppColors.opacity60White,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (uploadTime.isNotEmpty) ...[
