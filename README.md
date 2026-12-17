@@ -1,7 +1,7 @@
 # 🎯 ROMROM - AI 기반 스마트 중고거래 플랫폼
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## 최신 버전 : v1.10.162 (2026-12-17)
+## 최신 버전 : v1.10.163 (2026-12-17)
 
 [전체 업데이트 내역 보기](CHANGELOG.md)
 
