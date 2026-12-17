@@ -313,10 +313,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.transparent,
-        systemNavigationBarColor: AppColors.primaryBlack,
-      ),
+      value: AppTheme.darkScreenOverlayStyle,
       child: Scaffold(
         backgroundColor: AppColors.primaryBlack,
         body: _startupFailureDescription != null

@@ -16,7 +16,6 @@ import 'package:romrom_fe/debug/runtime_url_manager.dart';
 import 'package:romrom_fe/enums/navigation_types.dart';
 import 'package:romrom_fe/enums/app_update_type.dart';
 import 'package:romrom_fe/firebase_options.dart';
-import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/models/pending_deep_link.dart';
 import 'package:romrom_fe/providers/app_version_repository_provider.dart';
@@ -58,9 +57,7 @@ void main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
   // 시스템 오버레이 색상 설정
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(systemNavigationBarColor: AppColors.primaryBlack, statusBarColor: Colors.transparent),
-  );
+  SystemChrome.setSystemUIOverlayStyle(AppTheme.darkScreenOverlayStyle);
 
   // 안드로이드에서 제스처 모드인지 확인
   bool isGestureMode = false;
@@ -222,6 +219,9 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
                 title: 'RomRom',
                 theme: AppTheme.defaultTheme,
                 navigatorKey: navigatorKey,
+                // AppBar 없는 화면도 밝은 상태바 글자 (화면별 지정이 있으면 그쪽 우선)
+                builder: (context, child) =>
+                    AnnotatedRegion<SystemUiOverlayStyle>(value: AppTheme.darkScreenOverlayStyle, child: child!),
                 home: const SplashScreen(),
               ),
             ),

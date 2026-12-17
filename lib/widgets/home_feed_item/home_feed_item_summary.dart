@@ -42,7 +42,14 @@ class HomeFeedItemSummary extends StatelessWidget {
           children: [
             Icon(AppIcons.location, color: AppColors.opacity80White, size: 13.sp),
             SizedBox(width: 4.w),
-            Text('${item.location} • $formattedDate', style: metaTextStyle),
+            Flexible(
+              child: Text(
+                '${item.location} • $formattedDate',
+                style: metaTextStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
 

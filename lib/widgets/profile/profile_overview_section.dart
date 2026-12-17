@@ -376,9 +376,14 @@ class _ProfileOverviewSectionState extends ConsumerState<ProfileOverviewSection>
               Text(label, style: CustomTextStyles.p2),
             ],
           ),
-          Text(
-            value,
-            style: CustomTextStyles.p2.copyWith(fontWeight: FontWeight.w400, color: AppColors.opacity60White),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Text(
+              value,
+              style: CustomTextStyles.p2.copyWith(fontWeight: FontWeight.w400, color: AppColors.opacity60White),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),

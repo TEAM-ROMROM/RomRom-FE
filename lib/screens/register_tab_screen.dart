@@ -115,7 +115,7 @@ class _RegisterTabScreenState extends ConsumerState<RegisterTabScreen> with Tick
     final hasLoadErrorWithoutItems = myItemsAsync.hasError && myItems == null;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: AppColors.transparent),
+      value: AppTheme.darkScreenOverlayStyle,
       child: Scaffold(
         backgroundColor: AppColors.primaryBlack,
         extendBodyBehindAppBar: true,

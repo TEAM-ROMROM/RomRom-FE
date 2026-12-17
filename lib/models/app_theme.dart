@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:romrom_fe/enums/font_family.dart';
 import 'package:romrom_fe/models/app_colors.dart';
@@ -6,8 +7,18 @@ import 'package:romrom_fe/models/app_colors.dart';
 /// 앱 전체의 테마를 관리하는 클래스
 class AppTheme {
   /// 앱의 기본 테마 설정
+  /// 어두운 배경 화면의 시스템 바: 밝은 상태바 글자 (statusBarBrightness 는 iOS 용)
+  static const SystemUiOverlayStyle darkScreenOverlayStyle = SystemUiOverlayStyle(
+    statusBarColor: AppColors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: AppColors.primaryBlack,
+    systemNavigationBarIconBrightness: Brightness.light,
+  );
+
   static ThemeData get defaultTheme {
     return ThemeData(
+      appBarTheme: const AppBarTheme(systemOverlayStyle: darkScreenOverlayStyle),
       scaffoldBackgroundColor: AppColors.primaryBlack, // 앱 전체 기본 배경 색상
       useMaterial3: true,
       fontFamily: FontFamily.pretendard.fontName, // 기본 글씨체 : `Pretendard`

@@ -307,11 +307,15 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
                     children: [
                       Icon(AppIcons.location, size: 13.sp, color: AppColors.opacity60White),
                       SizedBox(width: 3.w),
-                      Text(
-                        hasLocation || !hasLoadedProfile ? location : '위치 미등록',
-                        style: CustomTextStyles.p3.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.opacity60White,
+                      Flexible(
+                        child: Text(
+                          hasLocation || !hasLoadedProfile ? location : '위치 미등록',
+                          style: CustomTextStyles.p3.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.opacity60White,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

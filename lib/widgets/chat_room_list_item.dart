@@ -8,6 +8,9 @@ import 'package:romrom_fe/widgets/common/app_pressable.dart';
 import 'package:romrom_fe/widgets/common/cached_image.dart';
 import 'package:romrom_fe/widgets/user_profile_circular_avatar.dart';
 
+/// 동네 이름 최대 폭 (나머지 폭은 닉네임, 넘치면 말줄임)
+const double _locationMaxWidthPixels = 100;
+
 // 안 읽음 배지 최소 지름·가로 여백 (px, 화면 비례 없음 > iPad에서 비율 유지)
 const double _unreadBadgeMinSizePixels = 16;
 const double _unreadBadgeHorizontalPaddingPixels = 4;
@@ -115,14 +118,16 @@ class ChatRoomListItem extends StatelessWidget {
                   // 첫 줄: 닉네임 • 장소 • 시간
                   Row(
                     children: [
-                      Text(
-                        isDeletedAccount ? '(탈퇴)$nickname' : nickname,
-                        style: CustomTextStyles.p1.copyWith(
-                          color: AppColors.textColorWhite,
-                          fontWeight: FontWeight.w500,
+                      Flexible(
+                        child: Text(
+                          isDeletedAccount ? '(탈퇴)$nickname' : nickname,
+                          style: CustomTextStyles.p1.copyWith(
+                            color: AppColors.textColorWhite,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       if (isNotificationMuted) ...[
                         SizedBox(width: 4.w),
@@ -137,14 +142,17 @@ class ChatRoomListItem extends StatelessWidget {
                       SizedBox(width: 8.h),
 
                       // 장소
-                      Text(
-                        location,
-                        style: CustomTextStyles.p3.copyWith(
-                          color: AppColors.chatLocationTimeMessage,
-                          fontWeight: FontWeight.w500,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: _locationMaxWidthPixels),
+                        child: Text(
+                          location,
+                          style: CustomTextStyles.p3.copyWith(
+                            color: AppColors.chatLocationTimeMessage,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       SizedBox(width: 2.w),
                       // 구분점

@@ -40,7 +40,14 @@ class ItemDetailTradeLocationSection extends StatelessWidget {
             children: [
               Icon(AppIcons.location, size: 13.sp, color: AppColors.opacity80White),
               SizedBox(width: 4.w),
-              Text(locationName, style: CustomTextStyles.p2.copyWith(fontWeight: FontWeight.w600)),
+              Flexible(
+                child: Text(
+                  locationName,
+                  style: CustomTextStyles.p2.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
           SizedBox(height: 16.h),
