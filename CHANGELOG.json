@@ -1,11 +1,28 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-16T23:12:10Z",
-    "currentVersion": "1.10.160",
-    "totalReleases": 132,
+    "lastUpdated": "2026-12-17T11:42:25Z",
+    "currentVersion": "1.10.161",
+    "totalReleases": 133,
     "projectType": "flutter"
   },
   "releases": [
+    {
+      "version": "1.10.161",
+      "project_type": "flutter",
+      "date": "2026-12-17",
+      "pr_number": 1049,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **버그 수정**\n  * 채팅 중 서버와 연결이 끊겨도 자동으로 다시 연결돼요.\n  * 앱을 잠시 내렸다가 돌아와도 채팅이 바로 이어져요.",
+      "parsed_changes": {
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "채팅 중 서버와 연결이 끊겨도 자동으로 다시 연결돼요.",
+            "앱을 잠시 내렸다가 돌아와도 채팅이 바로 이어져요."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "1.10.160",
       "project_type": "flutter",
