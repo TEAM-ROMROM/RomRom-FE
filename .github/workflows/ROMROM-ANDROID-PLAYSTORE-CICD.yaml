@@ -522,6 +522,12 @@ jobs:
           name: android-aab
           path: build/app/outputs/bundle/release/
 
+      # 업로드 전 실행 확인: 릴리스 빌드가 켜지자마자 죽으면 여기서 중단 (스토어에 올라가지 않음)
+      # 끄기: version.yml metadata.template.options.android_smoke_test: false
+      - name: Smoke test the release build
+        working-directory: ${{ github.workspace }}
+        run: python3 .github/scripts/android_smoke.py --aab "build/app/outputs/bundle/release/app-release.aab"
+
       # 릴리즈 노트 다운로드
       - name: Download release notes
         uses: actions/download-artifact@v4
