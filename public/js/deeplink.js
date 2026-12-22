@@ -4,6 +4,12 @@
  * 스토어 URL 원본: app-config.js (lib/models/app_urls.dart 와 값 동기화)
  */
 (function () {
+  // 옛 주소의 첫 화면만 새 주소로 (/item·.well-known 은 옛 주소에서 계속 열림)
+  if (location.hostname === "romrom-c4008.web.app" && location.pathname === "/") {
+    location.replace("https://romrom.suhsaechan.kr/" + location.search + location.hash);
+    return;
+  }
+
   // 앱 열기 시도 후 스토어로 넘어가기까지 대기 시간
   var APP_OPEN_WAIT_MILLISECONDS = 1500;
   // localStorage: 앱 설치 유도 시점까지 보존할 딥링크 파라미터 (Deferred)

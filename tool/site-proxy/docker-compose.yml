@@ -1,0 +1,18 @@
+# NAS 배치: /volume1/projects/romrom/site. DSM 역방향 프록시(443·80) > Traefik 8079 > 이 컨테이너
+# 시작: docker compose up -d / 되돌리기: docker compose down + DSM 규칙 romrom.suhsaechan.kr 2개 삭제
+services:
+  romrom-site:
+    image: nginx:1.27-alpine
+    container_name: romrom-site
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [traefik-network]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.romrom-site.rule=Host(`romrom.suhsaechan.kr`)
+      - traefik.http.routers.romrom-site.entrypoints=web
+      - traefik.http.services.romrom-site.loadbalancer.server.port=80
+networks:
+  traefik-network:
+    external: true
