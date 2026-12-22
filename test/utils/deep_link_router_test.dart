@@ -34,6 +34,10 @@ void main() {
         RomRomDeepLinkRouter.resolveRoute(Uri.parse('https://romrom-c4008.web.app/item?itemId=A')),
         DeepLinkRoute.sharedItem,
       );
+      expect(
+        RomRomDeepLinkRouter.resolveRoute(Uri.parse('https://romrom.suhsaechan.kr/item?itemId=A')),
+        DeepLinkRoute.sharedItem,
+      );
       expect(RomRomDeepLinkRouter.resolveRoute(Uri.parse('https://romrom-c4008.web.app/item')), DeepLinkRoute.ignored);
       expect(RomRomDeepLinkRouter.resolveRoute(Uri.parse('https://romrom-c4008.web.app/about')), DeepLinkRoute.ignored);
       expect(RomRomDeepLinkRouter.resolveRoute(Uri.parse('https://example.com/item?itemId=A')), DeepLinkRoute.ignored);

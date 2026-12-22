@@ -1,7 +1,7 @@
 {
   "functions": {
     "source": "functions",
-    "runtime": "nodejs20"
+    "runtime": "nodejs22"
   },
   "flutter": {
     "platforms": {
@@ -43,6 +43,9 @@
         "source": "/.well-known/assetlinks.json",
         "headers": [{ "key": "Content-Type", "value": "application/json" }]
       }
+    ],
+    "redirects": [
+      { "source": "/privacy{,/}", "destination": "https://team-romrom.github.io/privacy/", "type": 302 }
     ],
     "rewrites": [
       {

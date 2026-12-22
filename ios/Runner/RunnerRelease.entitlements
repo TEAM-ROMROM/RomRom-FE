@@ -10,6 +10,7 @@
 	</array>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:romrom.suhsaechan.kr</string>
 		<string>applinks:romrom-c4008.web.app</string>
 	</array>
 </dict>

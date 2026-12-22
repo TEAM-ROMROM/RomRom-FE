@@ -2,7 +2,7 @@ const functions = require('firebase-functions');
 const appConfig = require('./app-config');
 
 const BACKEND_BASE_URL = 'https://api.romrom.suhsaechan.kr';
-const HOSTING_URL = 'https://romrom-c4008.web.app';
+const HOSTING_URL = 'https://romrom.suhsaechan.kr';
 const ANDROID_STORE_URL = appConfig.androidStoreUrl;
 const IOS_STORE_URL = appConfig.iosStoreUrl;
 

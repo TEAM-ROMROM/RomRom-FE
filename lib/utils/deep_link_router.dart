@@ -49,8 +49,8 @@ Future<ItemAccessFlags> resolveItemAccessFlags({
 
 /// 딥링크 라우터: 진입 게이트 경유(수신·메인 진입) > 경로 판정 > 화면 이동
 class RomRomDeepLinkRouter {
-  // 공유 링크 도메인 (AppUrls.itemShareBaseUrl 단일 원본)
-  static final String _sharedLinkHost = Uri.parse(AppUrls.itemShareBaseUrl).host;
+  // 공유 링크 도메인: 현재 + 옛 주소 (AppUrls 단일 원본)
+  static final Set<String> _sharedLinkHosts = {Uri.parse(AppUrls.itemShareBaseUrl).host, AppUrls.legacyItemShareHost};
 
   /// 링크 수신 (푸시 탭·앱 링크): 강제 업데이트 표시 중이면 폐기, 메인 진입 전이면 게이트에 보관, 진입 후면 바로 열기
   static void receive(PendingDeepLink deepLink) {
@@ -122,7 +122,7 @@ class RomRomDeepLinkRouter {
   static DeepLinkRoute resolveRoute(Uri uri) {
     if (uri.scheme == 'romrom') return _resolveRomRomRoute(uri);
     final isSharedItemLink =
-        uri.scheme == 'https' && uri.host == _sharedLinkHost && uri.path == '/item' && _hasQuery(uri, 'itemId');
+        uri.scheme == 'https' && _sharedLinkHosts.contains(uri.host) && uri.path == '/item' && _hasQuery(uri, 'itemId');
     return isSharedItemLink ? DeepLinkRoute.sharedItem : DeepLinkRoute.ignored;
   }
 
