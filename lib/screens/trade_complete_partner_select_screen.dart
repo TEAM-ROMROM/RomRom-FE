@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/enums/account_status.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/apis/objects/chat_room_detail_dto.dart';
@@ -151,7 +152,7 @@ class _TradeCompletePartnerSelectScreenState extends ConsumerState<TradeComplete
                   ),
           ),
           Padding(
-            padding: EdgeInsets.only(left: 24.w, right: 24.w, bottom: 63.h + MediaQuery.of(context).padding.bottom),
+            padding: EdgeInsets.only(left: 24.w, right: 24.w, bottom: BottomActionPadding.insetOf(context)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

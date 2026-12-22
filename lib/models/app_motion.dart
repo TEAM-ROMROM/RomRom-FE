@@ -8,6 +8,12 @@ import 'package:flutter/material.dart';
 class AppMotion {
   AppMotion._();
 
+  /// '동작 줄이기' 켜짐 여부
+  static bool isReduced(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  /// '동작 줄이기'면 즉시 전환
+  static Duration durationFor(BuildContext context, Duration duration) => isReduced(context) ? Duration.zero : duration;
+
   // ─────────────────────────────────────────────
   // Duration 토큰 (5단계)
   // ─────────────────────────────────────────────

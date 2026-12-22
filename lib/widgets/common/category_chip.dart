@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:romrom_fe/models/app_motion.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/app_pressable.dart';
@@ -26,7 +27,10 @@ class CategoryChip extends StatelessWidget {
         AppPressable(
           onTap: onTap,
           borderRadius: BorderRadius.circular(10.r),
-          child: Container(
+          // 선택 상태 색·테두리 전환
+          child: AnimatedContainer(
+            duration: AppMotion.durationFor(context, AppMotion.fast),
+            curve: AppMotion.standard,
             height: 80.w,
             width: 80.w,
             decoration: BoxDecoration(

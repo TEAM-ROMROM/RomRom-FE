@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
@@ -69,7 +70,7 @@ class LocationVerificationMapView extends StatelessWidget {
         Positioned(
           left: 24.w,
           right: 24.w,
-          bottom: 24.h + MediaQuery.of(context).padding.bottom,
+          bottom: BottomActionPadding.insetOf(context),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

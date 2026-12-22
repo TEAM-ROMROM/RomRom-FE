@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
@@ -146,11 +147,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             ),
           ),
 
-          // 하단 고정 신고하기 버튼 (bottom 기준 97.h)
+          // 하단 고정 신고하기 버튼
           Positioned(
             left: 24.w,
             right: 24.w,
-            bottom: 97.h,
+            bottom: BottomActionPadding.insetOf(context),
             child: CompletionButton(
               isEnabled: _selectedReasons.isNotEmpty,
               isLoading: _isSubmitting,

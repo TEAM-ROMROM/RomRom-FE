@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
@@ -206,7 +207,7 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
                 Positioned(
                   left: 24.w,
                   right: 24.w,
-                  bottom: 57.h,
+                  bottom: BottomActionPadding.insetOf(context),
                   child: SizedBox(
                     width: double.infinity,
                     child: CompletionButton(

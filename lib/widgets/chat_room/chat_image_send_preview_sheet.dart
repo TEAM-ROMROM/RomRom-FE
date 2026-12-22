@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:romrom_fe/widgets/common/app_sheet_handle.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
@@ -56,7 +58,7 @@ class _ChatImageSendPreviewSheetState extends State<ChatImageSendPreviewSheet> {
       width: double.infinity,
       decoration: const BoxDecoration(
         color: AppColors.primaryBlack,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.sheetRadius)),
       ),
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 16),
       child: Column(
@@ -64,13 +66,7 @@ class _ChatImageSendPreviewSheetState extends State<ChatImageSendPreviewSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 14),
-          Center(
-            child: Container(
-              width: 50,
-              height: 4,
-              decoration: BoxDecoration(color: AppColors.secondaryBlack2, borderRadius: BorderRadius.circular(2)),
-            ),
-          ),
+          const AppSheetHandle(),
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),

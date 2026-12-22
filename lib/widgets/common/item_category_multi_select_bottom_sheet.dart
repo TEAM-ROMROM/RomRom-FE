@@ -1,6 +1,8 @@
 // 카테고리 복수 선택 바텀시트: 손잡이, 제목·선택 수, 카테고리 칩 목록(최대 개수 제한 선택), 초기화·완료 버튼
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/common/app_sheet_handle.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/enums/item_categories.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/app_colors.dart';
@@ -34,7 +36,9 @@ class ItemCategoryMultiSelectBottomSheet extends StatefulWidget {
       context: context,
       backgroundColor: AppColors.primaryBlack,
       barrierColor: AppColors.opacity80Black,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.sheetRadius)),
+      ),
       isScrollControlled: true,
       builder: (_) => ItemCategoryMultiSelectBottomSheet(
         title: title,
@@ -76,16 +80,7 @@ class _ItemCategoryMultiSelectBottomSheetState extends State<ItemCategoryMultiSe
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Container(
-                width: 50,
-                height: 4,
-                decoration: BoxDecoration(color: AppColors.opacity50White, borderRadius: BorderRadius.circular(5)),
-              ),
-            ),
-          ),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: AppSheetHandle()),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 26.w),
             child: Row(

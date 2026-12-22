@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/common/app_sheet_handle.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/screens/notification_settings_screen.dart';
@@ -102,9 +104,9 @@ class _ChatNotificationSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.primaryBlack,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(40.r)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.sheetRadius)),
       ),
       child: Padding(
         padding: const EdgeInsets.only(top: 14),
@@ -113,20 +115,7 @@ class _ChatNotificationSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 핸들 바
-            Center(
-              child: Container(
-                width: 50,
-                decoration: BoxDecoration(
-                  color: AppColors.secondaryBlack2,
-                  borderRadius: BorderRadius.circular(2.r),
-                  border: Border.all(
-                    width: 2,
-                    strokeAlign: BorderSide.strokeAlignOutside,
-                    color: AppColors.secondaryBlack2,
-                  ),
-                ),
-              ),
-            ),
+            const AppSheetHandle(),
             const SizedBox(height: 24),
 
             // 타이틀
