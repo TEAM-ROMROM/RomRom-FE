@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:romrom_fe/debug/debug_config.dart';
 import 'package:romrom_fe/models/app_urls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,8 +15,11 @@ class RuntimeUrlManager {
 
   final List<void Function(String)> _listeners = [];
 
+  // 서버 주소 변경은 디버그·테스트 빌드만 (#1065)
+  bool get _isOverridable => kDebugMode || DebugConfig.isTestBuild;
+
   String get baseUrl {
-    if (!kDebugMode) return _prodUrl;
+    if (!_isOverridable) return _prodUrl;
     return _currentBaseUrl;
   }
 
@@ -39,7 +43,7 @@ class RuntimeUrlManager {
 
   /// 앱 시작 시 호출 — SharedPreferences에서 저장된 URL 복원
   Future<void> init() async {
-    if (!kDebugMode) return;
+    if (!_isOverridable) return;
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_prefsKey);
     if (saved != null && saved.isNotEmpty) {
@@ -48,7 +52,7 @@ class RuntimeUrlManager {
   }
 
   Future<void> setBaseUrl(String url) async {
-    if (!kDebugMode) return;
+    if (!_isOverridable) return;
     _currentBaseUrl = url;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsKey, url);
@@ -56,7 +60,7 @@ class RuntimeUrlManager {
   }
 
   Future<void> resetToDefault() async {
-    if (!kDebugMode) return;
+    if (!_isOverridable) return;
     _currentBaseUrl = _prodUrl;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefsKey);
