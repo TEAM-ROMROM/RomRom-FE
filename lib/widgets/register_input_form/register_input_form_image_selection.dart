@@ -43,7 +43,11 @@ mixin _RegisterInputFormImageSelection on _RegisterInputFormStateFields {
 
         case ImagePickSource.gallery:
           final int remain = (kMaxImages - _totalImageCount).clamp(0, kMaxImages);
-          final List<XFile> picked = await _picker.pickMultiImage(limit: remain);
+          // pickMultiImage 는 limit 2 미만이면 오류 > 남은 1장은 단일 선택 (#1064)
+          if (remain == 0) return;
+          final List<XFile> picked = remain == 1
+              ? [?await _picker.pickImage(source: ImageSource.gallery)]
+              : await _picker.pickMultiImage(limit: remain);
           if (picked.isEmpty) return; // 선택 없음/취소
 
           final List<XFile> toAdd = picked.length > remain ? picked.sublist(0, remain) : picked;

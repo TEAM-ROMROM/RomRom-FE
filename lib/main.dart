@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +11,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:romrom_fe/services/chat_websocket_service.dart';
 import 'package:romrom_fe/debug/debug_config.dart';
 import 'package:romrom_fe/debug/debug_overlay_manager.dart';
-import 'package:romrom_fe/debug/runtime_url_manager.dart';
 import 'package:romrom_fe/enums/navigation_types.dart';
 import 'package:romrom_fe/enums/app_update_type.dart';
 import 'package:romrom_fe/firebase_options.dart';
@@ -46,9 +44,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 광고 동의·SDK 초기화 가장 먼저 시작 (기다리지 않음, 다른 초기화와 병렬 > 첫 광고 요청 앞당김)
   AdSdkInitializer.start();
-  if (kDebugMode) {
-    await RuntimeUrlManager().init();
-  }
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
   // 서로 의존 없는 초기화 병렬 (env·SDK <-> Firebase 메시징, Firebase 옵션은 env 미사용)
   await Future.wait([initialize(), _initFirebaseMessaging()]);

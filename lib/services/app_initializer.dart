@@ -1,3 +1,4 @@
+import 'package:romrom_fe/debug/runtime_url_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
@@ -14,6 +15,7 @@ Future<void> initialize() async {
   if (DebugConfig.isTestBuild) {
     LogCapture().start();
   }
+  await RuntimeUrlManager().init(); // 테스트 빌드 판별 뒤 저장한 서버 주소 복원
   // env 의존 SDK 초기화 병렬 (네이버 지도, Google Sign-In v7 필수 — 서로 의존 없음)
   await Future.wait([initNaverMap(), initGoogleSignIn()]);
   initKakaoSdk(); // 카카오 sdk 초기화
