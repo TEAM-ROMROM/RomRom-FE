@@ -1,11 +1,36 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T10:11:23Z",
-    "currentVersion": "1.10.168",
-    "totalReleases": 138,
+    "lastUpdated": "2026-12-22T10:31:30Z",
+    "currentVersion": "1.10.170",
+    "totalReleases": 139,
     "projectType": "flutter"
   },
   "releases": [
+    {
+      "version": "1.10.170",
+      "project_type": "flutter",
+      "date": "2026-12-22",
+      "pr_number": 1076,
+      "raw_summary": "## Summary by CodeRabbit\n\n* **새로운 기능**\n  * 공유 링크에 새 도메인을 적용하고, 기존 도메인으로 된 링크도 계속 열 수 있습니다.\n  * 새 도메인에서 앱으로 연결되는 딥링크를 지원합니다.\n  * 동작 줄이기 설정이 켜져 있으면 로딩 화면의 움직이는 효과를 줄입니다.\n* **개선 사항**\n  * 개인정보 페이지가 새 주소로 연결됩니다.\n  * 앱 버전이 업데이트되었습니다.",
+      "parsed_changes": {
+        "새로운_기능": {
+          "title": "새로운 기능",
+          "items": [
+            "공유 링크에 새 도메인을 적용하고, 기존 도메인으로 된 링크도 계속 열 수 있습니다.",
+            "새 도메인에서 앱으로 연결되는 딥링크를 지원합니다.",
+            "동작 줄이기 설정이 켜져 있으면 로딩 화면의 움직이는 효과를 줄입니다."
+          ]
+        },
+        "개선_사항": {
+          "title": "개선 사항",
+          "items": [
+            "개인정보 페이지가 새 주소로 연결됩니다.",
+            "앱 버전이 업데이트되었습니다."
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "1.10.168",
       "project_type": "flutter",
