@@ -53,7 +53,8 @@ dependencies:
   sign_in_with_apple: ^7.0.1
   skeletonizer: ^2.1.0+1
   stomp_dart_client: ^3.0.1
-  app_links: ^6.4.0
+  # 7.0: iOS UIScene 콜드 스타트 링크 수신, 7.1 이상은 Flutter 3.44 필요 (#1084)
+  app_links: ">=7.0.0 <7.1.0"
   share_plus: ^10.1.4
   url_launcher: ^6.3.2
   cached_network_image: ^3.4.1
