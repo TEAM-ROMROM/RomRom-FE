@@ -555,7 +555,7 @@ jobs:
                 UI.message("📂 metadata_path=#{metadata_path}")
                 UI.message("📂 생성된 메타 파일:\n#{Dir.glob(File.join(metadata_path, '**', '*')).join("\n")}")
 
-                # 앞 버전이 심사 대기·심사 중이면 deliver 가 실패 > 제출 모드에서만 취소 후 잠금 해제 대기 (최대 5분) (#1066)
+                # 앞 버전이 심사 대기면 deliver 가 실패 > 제출 모드에서만 취소 후 잠금 해제 대기 (최대 5분) (#1066)
                 if submit_to_appstore
                   Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
                     key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
@@ -564,8 +564,11 @@ jobs:
                   )
                   asc_app = Spaceship::ConnectAPI::App.find(app_id)
                   review = asc_app.get_in_progress_review_submission(platform: Spaceship::ConnectAPI::Platform::IOS)
-                  if review
-                    UI.important("심사 중인 제출 취소 (상태: #{review.state})")
+                  # 이미 심사 중(IN_REVIEW)이면 취소 없이 중단: TestFlight 업로드는 끝난 상태 (#1081)
+                  if review && review.state == "IN_REVIEW"
+                    UI.user_error!("앞 버전이 심사 중(IN_REVIEW)이라 취소하지 않음: 심사 결과 뒤 다시 배포")
+                  elsif review
+                    UI.important("심사 대기 중인 제출 취소 (상태: #{review.state})")
                     review.cancel_submission
                     30.times do
                       sleep(10)
