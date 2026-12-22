@@ -21,6 +21,9 @@ class LocationService {
   // 위치 권한 거부·조회 실패 시 지도 기본 위치 (서울시청)
   static const NLatLng fallbackPosition = NLatLng(37.5665, 126.9780);
 
+  // 좌표 대기 상한: 기기가 좌표를 주지 않으면 화면이 계속 로딩돼, 넘기면 대체 위치로 전환
+  static const Duration currentPositionTimeout = Duration(seconds: 10);
+
   // 역지오코딩 응답 대기 상한 (5초)
   static const Duration reverseGeocodeTimeout = Duration(seconds: 5);
 
@@ -53,7 +56,9 @@ class LocationService {
   /// 현재 위치 좌표 가져오기
   Future<Position?> getCurrentPosition() async {
     try {
-      return await Geolocator.getCurrentPosition();
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(timeLimit: currentPositionTimeout),
+      );
     } catch (e) {
       log('Error getting location: $e');
       return null;
