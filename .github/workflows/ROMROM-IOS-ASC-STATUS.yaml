@@ -1,0 +1,63 @@
+# App Store Connect 상태 조회 (수동 실행, 읽기 전용): 버전 상태, 심사 제출 상태, 최근 빌드
+name: ROMROM-IOS-ASC-STATUS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  asc-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look up App Store Connect status
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          BUNDLE_ID: com.alom.romrom
+        run: |
+          cat > "$RUNNER_TEMP/asc_status.rb" <<'RUBY'
+          require "openssl"
+          require "json"
+          require "net/http"
+          require "base64"
+
+          # ES256 토큰: DER 서명 > r||s 64바이트
+          encode = ->(value) { Base64.urlsafe_encode64(value, padding: false) }
+          now = Time.now.to_i
+          header = { alg: "ES256", kid: ENV["ASC_KEY_ID"], typ: "JWT" }
+          claims = { iss: ENV["ASC_ISSUER_ID"], iat: now, exp: now + 600, aud: "appstoreconnect-v1" }
+          unsigned = "#{encode.(header.to_json)}.#{encode.(claims.to_json)}"
+          key = OpenSSL::PKey.read(Base64.decode64(ENV["ASC_KEY_BASE64"]))
+          der = key.sign(OpenSSL::Digest.new("SHA256"), unsigned)
+          signature = OpenSSL::ASN1.decode(der).value.map { |part| part.value.to_s(2).rjust(32, "\x00".b) }.join
+          TOKEN = "#{unsigned}.#{encode.(signature)}"
+
+          def get(path)
+            uri = URI("https://api.appstoreconnect.apple.com/v1/#{path}")
+            response = Net::HTTP.get_response(uri, "Authorization" => "Bearer #{TOKEN}")
+            abort "ASC API #{response.code}: #{path.split('?').first}" unless response.is_a?(Net::HTTPSuccess)
+            JSON.parse(response.body)["data"]
+          end
+
+          app = get("apps?filter%5BbundleId%5D=#{ENV['BUNDLE_ID']}").first or abort "app not found"
+          puts "== versions"
+          get("apps/#{app['id']}/appStoreVersions?filter%5Bplatform%5D=IOS&limit=4&include=build").each do |version|
+            attributes = version["attributes"]
+            build_id = version.dig("relationships", "build", "data", "id")
+            build = build_id ? get("builds/#{build_id}")["attributes"]["version"] : "-"
+            puts "#{attributes['versionString']} #{attributes['appVersionState'] || attributes['appStoreState']} build=#{build}"
+          end
+          puts "== review submissions"
+          get("reviewSubmissions?filter%5Bapp%5D=#{app['id']}&filter%5Bplatform%5D=IOS&limit=5").each do |submission|
+            puts "#{submission['attributes']['state']} #{submission['attributes']['submittedDate']}"
+          end
+          puts "== builds"
+          get("builds?filter%5Bapp%5D=#{app['id']}&sort=-uploadedDate&limit=5").each do |build|
+            puts "#{build['attributes']['version']} #{build['attributes']['processingState']} #{build['attributes']['uploadedDate']}"
+          end
+          RUBY
+          ruby "$RUNNER_TEMP/asc_status.rb"
