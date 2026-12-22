@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 /// 물품 상세 초기 로딩 스켈레톤
 class ItemDetailSkeleton extends StatelessWidget {
@@ -8,10 +9,10 @@ class ItemDetailSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Skeletonizer(
+    return Skeletonizer(
       enabled: true,
-      effect: ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
-      child: SingleChildScrollView(
+      effect: appSkeletonEffect(context),
+      child: const SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 /// 알림 설정 초기 로딩 스켈레톤
 class NotificationSettingsSkeleton extends StatelessWidget {
@@ -12,21 +13,23 @@ class NotificationSettingsSkeleton extends StatelessWidget {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-      child: Column(children: [_buildGroup(width, 4), const SizedBox(height: 16), _buildGroup(width, 1)]),
+      child: Column(
+        children: [_buildGroup(context, width, 4), const SizedBox(height: 16), _buildGroup(context, width, 1)],
+      ),
     );
   }
 
-  Widget _buildGroup(double width, int rowCount) {
+  Widget _buildGroup(BuildContext context, double width, int rowCount) {
     return Container(
       decoration: BoxDecoration(color: AppColors.secondaryBlack1, borderRadius: BorderRadius.circular(10)),
-      child: Column(children: List.generate(rowCount, (i) => _buildRow(width, i, rowCount))),
+      child: Column(children: List.generate(rowCount, (i) => _buildRow(context, width, i, rowCount))),
     );
   }
 
-  Widget _buildRow(double width, int index, int total) {
+  Widget _buildRow(BuildContext context, double width, int index, int total) {
     return Skeletonizer(
       enabled: true,
-      effect: const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
+      effect: appSkeletonEffect(context),
       child: SizedBox(
         height: 74,
         child: Padding(

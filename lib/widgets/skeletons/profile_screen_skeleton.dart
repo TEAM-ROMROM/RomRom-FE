@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 class ProfileScreenSkeleton extends StatelessWidget {
   const ProfileScreenSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Skeletonizer(
+    return Skeletonizer(
       enabled: true,
-      effect: ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
-      child: SingleChildScrollView(
+      effect: appSkeletonEffect(context),
+      child: const SingleChildScrollView(
         physics: NeverScrollableScrollPhysics(),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
