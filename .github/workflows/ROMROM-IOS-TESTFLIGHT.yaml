@@ -568,40 +568,66 @@ jobs:
                   if review && review.state == "IN_REVIEW"
                     UI.user_error!("앞 버전이 심사 중(IN_REVIEW)이라 취소하지 않음: 심사 결과 뒤 다시 배포")
                   elsif review
+                    # 새 빌드가 제출 가능(VALID)한지 먼저 확인: 아니면 앞 제출 유지 (#1066)
+                    new_build = Spaceship::ConnectAPI::Build.all(app_id: asc_app.id, version: app_ver, build_number: ENV["BUILD_NUMBER"], platform: "IOS").first
+                    unless new_build && new_build.processing_state == "VALID"
+                      UI.user_error!("새 빌드 #{app_ver} (#{ENV['BUILD_NUMBER']}) 제출 불가 상태: 앞 제출은 취소하지 않음")
+                    end
+
                     UI.important("심사 대기 중인 제출 취소 (상태: #{review.state})")
                     review.cancel_submission
-                    30.times do
+                    # 취소 반영 대기: CANCELING 제출 없음 + 버전이 편집 가능 상태 (최대 5분)
+                    is_version_unlocked = 30.times.any? do
                       sleep(10)
-                      break unless asc_app.get_in_progress_review_submission(platform: Spaceship::ConnectAPI::Platform::IOS)
+                      is_canceling = !asc_app.get_review_submissions(filter: { state: "CANCELING", platform: "IOS" }).empty?
+                      edit_version = asc_app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+                      version_state = edit_version && (edit_version.app_version_state || edit_version.app_store_state)
+                      UI.message("취소 반영 대기: canceling=#{is_canceling} version_state=#{version_state}")
+                      !is_canceling && ["DEVELOPER_REJECTED", "PREPARE_FOR_SUBMISSION", "REJECTED", "METADATA_REJECTED"].include?(version_state)
                     end
+                    UI.important("취소 반영 확인 시간 초과: 제출 시도는 계속") unless is_version_unlocked
                   else
                     UI.message("심사 중인 제출 없음")
                   end
                 end
 
-                deliver(
-                  api_key: api_key,
-                  app_identifier: app_id,      # ⭐ Bundle ID 명시 (근본 원인 수정 — 미전달 시 crash)
-                  app_version: app_ver,        # ⭐ 2차 수정 — 해당 버전의 editable App Store 버전 생성/선택
-                  build_number: ENV["BUILD_NUMBER"],  # ⭐ 빌드 명시 선택 — skip_metadata:false면 자동선택을 건너뛰어
-                                                      #    엉뚱한(이전) 빌드가 붙는 문제 방지 (실측 #176: 1.10.103에 build173 붙음)
-                  submit_for_review: submit_to_appstore,  # appstore_submit이면 심사 자동제출, appstore_prepare면 제출 직전까지만
-                  automatic_release: submit_to_appstore,  # 제출 모드에서만 심사통과 즉시 자동출시 설정
-                  force: true,                 # CI 비대화형: HTML 미리보기 확인 건너뜀
-                  run_precheck_before_submit: false, # precheck 비대화형 충돌 방지
-                  skip_binary_upload: true,    # pilot으로 올린 빌드 사용 (재업로드 안 함)
-                  skip_metadata: false,        # release_notes(whatsNew)만 업로드 (다른 메타 파일 없음 → 기존값 보존)
-                  metadata_path: metadata_path,
-                  skip_screenshots: true,      # 스샷은 App Store Connect 웹에서 관리
-                  # ⚠️ app_review_information은 의도적으로 넘기지 않는다 →
-                  #    ASC에 이미 저장된 심사정보(연락처·데모계정 등)를 deliver가 건드리지 않고 그대로 보존.
-                  #    (연락처/데모계정을 YAML에 하드코딩하지 않음 — 개인정보 노출 방지)
-                  #    예전 거절 대응 Notes 삭제는 appstore_prepare 모드로 만든 뒤 ASC 화면에서 사람이 직접 처리.
-                  precheck_include_in_app_purchases: false,
-                  submission_information: {
-                    add_id_info_uses_idfa: false  # 광고 식별자 미사용 (심사 질문 자동 응답)
-                  }
-                )
+                # 취소 직후에는 빌드 연결이 잠시 거절될 수 있어 60초 간격 최대 5회 시도 (#1066)
+                deliver_attempt = 0
+                begin
+                  deliver_attempt += 1
+                  deliver(
+                    api_key: api_key,
+                    app_identifier: app_id,      # ⭐ Bundle ID 명시 (근본 원인 수정 — 미전달 시 crash)
+                    app_version: app_ver,        # ⭐ 2차 수정 — 해당 버전의 editable App Store 버전 생성/선택
+                    build_number: ENV["BUILD_NUMBER"],  # ⭐ 빌드 명시 선택 — skip_metadata:false면 자동선택을 건너뛰어
+                                                        #    엉뚱한(이전) 빌드가 붙는 문제 방지 (실측 #176: 1.10.103에 build173 붙음)
+                    submit_for_review: submit_to_appstore,  # appstore_submit이면 심사 자동제출, appstore_prepare면 제출 직전까지만
+                    automatic_release: submit_to_appstore,  # 제출 모드에서만 심사통과 즉시 자동출시 설정
+                    force: true,                 # CI 비대화형: HTML 미리보기 확인 건너뜀
+                    run_precheck_before_submit: false, # precheck 비대화형 충돌 방지
+                    skip_binary_upload: true,    # pilot으로 올린 빌드 사용 (재업로드 안 함)
+                    skip_metadata: false,        # release_notes(whatsNew)만 업로드 (다른 메타 파일 없음 → 기존값 보존)
+                    metadata_path: metadata_path,
+                    skip_screenshots: true,      # 스샷은 App Store Connect 웹에서 관리
+                    # ⚠️ app_review_information은 의도적으로 넘기지 않는다 →
+                    #    ASC에 이미 저장된 심사정보(연락처·데모계정 등)를 deliver가 건드리지 않고 그대로 보존.
+                    #    (연락처/데모계정을 YAML에 하드코딩하지 않음 — 개인정보 노출 방지)
+                    #    예전 거절 대응 Notes 삭제는 appstore_prepare 모드로 만든 뒤 ASC 화면에서 사람이 직접 처리.
+                    precheck_include_in_app_purchases: false,
+                    submission_information: {
+                      add_id_info_uses_idfa: false  # 광고 식별자 미사용 (심사 질문 자동 응답)
+                    }
+                  )
+                rescue StandardError => error
+                  if deliver_attempt < 5 && error.message.include?("current resource state")
+                    UI.important("심사 제출 거절, 재시도 #{deliver_attempt}/5: #{error.message}")
+                    sleep(60)
+                    retry
+                  end
+                  puts "::error::iOS 심사 제출 실패 (v#{app_ver} build #{ENV['BUILD_NUMBER']}): App Store Connect 심사 상태 확인 필요" if submit_to_appstore
+                  raise
+                end
+
                 if submit_to_appstore
                   puts "✅ APP STORE 심사 자동 제출 완료!"
                 else
