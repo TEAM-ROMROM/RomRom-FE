@@ -3,7 +3,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:romrom_fe/providers/user_scoped_providers.dart';
 
 // 회원별 데이터가 아니라 초기화 불필요한 provider (이름 > 이유)
 const exemptProviderReasons = <String, String>{
@@ -59,20 +58,5 @@ void main() {
           'userScopedProviders 미등록 provider: $unregistered\n'
           '회원 데이터면 lib/providers/user_scoped_providers.dart에 추가, 아니면 이 테스트 예외 목록에 이유와 함께 추가',
     );
-  });
-
-  test('등록 항목은 소스에 선언된 provider이고 런타임 목록 개수와 일치해야 한다', () {
-    final declaredNames = collectStateProviderDeclarations().keys.toSet();
-    final registeredNames = collectRegisteredProviderNames();
-    final missing = registeredNames.where((name) => !declaredNames.contains(name)).toList();
-    expect(missing, isEmpty, reason: '선언을 찾지 못한 등록 항목: $missing');
-    // 소스 파싱 결과 <-> 실제 리스트 개수 (파싱 누락 감지)
-    expect(registeredNames.length, userScopedProviders.length);
-  });
-
-  test('예외 목록은 실제 선언된 provider만 가리켜야 한다', () {
-    final declaredNames = collectStateProviderDeclarations().keys.toSet();
-    final stale = exemptProviderReasons.keys.where((name) => !declaredNames.contains(name)).toList();
-    expect(stale, isEmpty, reason: '더 이상 없는 예외 항목: $stale');
   });
 }

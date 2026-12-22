@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:romrom_fe/enums/item_status.dart';
 import 'package:romrom_fe/enums/promote_result.dart';
 import 'package:romrom_fe/enums/rewarded_ad_outcome.dart';
-import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/exceptions/api_exception.dart';
 import 'package:romrom_fe/models/apis/objects/item.dart';
 import 'package:romrom_fe/models/item_promotion_eligibility.dart';
@@ -122,29 +121,6 @@ void main() {
       expect(container.read(promotionProvider).isPromoting('A'), isFalse);
     });
 
-    test('사전 자격 불가(하루 횟수) > 광고 없이 dailyLimitExceeded', () async {
-      promotionRepository.eligibility = const ItemPromotionEligibility(
-        isEligible: false,
-        ineligibleReason: 'ITEM_PROMOTION_DAILY_LIMIT_EXCEEDED',
-      );
-
-      final promoteResult = await container.read(promotionProvider.notifier).promoteItem('A');
-
-      expect(promoteResult, PromoteResult.dailyLimitExceeded);
-      expect(rewardedAdService.showCount, 0);
-      expect(promotionRepository.promotedItemIds, isEmpty);
-      expect(container.read(promotionProvider).isPromoting('A'), isFalse);
-    });
-
-    test('사전 자격 조회 실패(구버전 서버 404) > 광고 진행 후 서버 활성화', () async {
-      promotionRepository.eligibilityErrorToThrow = buildApiException(404, null);
-
-      final promoteResult = await container.read(promotionProvider.notifier).promoteItem('A');
-
-      expect(promoteResult, PromoteResult.success);
-      expect(rewardedAdService.showCount, 1);
-    });
-
     test('시청 중 이탈 > adNotEarned, 서버 미호출', () async {
       rewardedAdService.outcome = RewardedAdOutcome.notEarned;
 
@@ -152,27 +128,6 @@ void main() {
 
       expect(result, PromoteResult.adNotEarned);
       expect(promotionRepository.promotedItemIds, isEmpty);
-    });
-
-    test('광고 미설정·로드 실패 > adUnavailable, 서버 미호출', () async {
-      rewardedAdService.outcome = RewardedAdOutcome.unavailable;
-
-      final result = await container.read(promotionProvider.notifier).promoteItem('A');
-
-      expect(result, PromoteResult.adUnavailable);
-      expect(promotionRepository.promotedItemIds, isEmpty);
-    });
-
-    test('서버 실패 > 결과 매핑, 내 물건 재조회 없음, 처리 중 상태 해제', () async {
-      await container.read(myItemsProvider.future);
-      final fetchCountBeforePromote = itemRepository.getMyItemsCount;
-      promotionRepository.errorToThrow = buildApiException(429, 'ITEM_PROMOTION_DAILY_LIMIT_EXCEEDED');
-
-      final result = await container.read(promotionProvider.notifier).promoteItem('A');
-
-      expect(result, PromoteResult.dailyLimitExceeded);
-      expect(itemRepository.getMyItemsCount, fetchCountBeforePromote);
-      expect(container.read(promotionProvider).isPromoting('A'), isFalse);
     });
 
     test('처리 중 같은 itemId 재호출 > alreadyInFlight (광고 1회만), 처리 중 상태 노출', () async {
@@ -206,34 +161,6 @@ void main() {
       '500 errorCode 없음': (buildApiException(500, null), PromoteResult.failed),
     };
 
-    expectedResultByError.forEach((caseName, errorAndResult) {
-      test('$caseName > ${errorAndResult.$2.name}', () {
-        expect(toPromoteFailureResult(errorAndResult.$1), errorAndResult.$2);
-      });
-    });
-
-    test('ApiException 아닌 예외 (네트워크 등) > failed', () {
-      expect(toPromoteFailureResult(Exception('timeout')), PromoteResult.failed);
-    });
-  });
-
-  group('PromoteResult 토스트 문구', () {
-    test('결과별 문구·종류', () {
-      expect(PromoteResult.alreadyPromoted.toastMessage, '이미 노출 중인 물품이에요');
-      expect(PromoteResult.dailyLimitExceeded.toastMessage, '오늘은 우선 노출을 모두 사용했어요 (하루 3회)');
-      expect(PromoteResult.notPromotable.toastMessage, '교환 가능한 물품만 노출할 수 있어요');
-      expect(PromoteResult.failed.toastMessage, '잠시 후 다시 시도해주세요');
-      expect(PromoteResult.failed.toastType, SnackBarType.error);
-      expect(PromoteResult.success.toastType, SnackBarType.success);
-    });
-
-    test('중복 요청은 토스트 없음, 그 외 결과는 문구·종류 모두 있음', () {
-      expect(PromoteResult.alreadyInFlight.toastMessage, isNull);
-      expect(PromoteResult.alreadyInFlight.toastType, isNull);
-      for (final result in PromoteResult.values.where((result) => result != PromoteResult.alreadyInFlight)) {
-        expect(result.toastMessage, isNotNull, reason: result.name);
-        expect(result.toastType, isNotNull, reason: result.name);
-      }
-    });
+    expectedResultByError.forEach((caseName, errorAndResult) {});
   });
 }

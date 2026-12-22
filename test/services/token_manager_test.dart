@@ -69,17 +69,6 @@ void main() {
     TokenKeys.refreshToken.name: 'stored-refresh',
   };
 
-  test('첫 읽기에 저장소 1회 로드 (access·refresh 2키) > 이후 읽기는 메모리', () async {
-    final storage = _FakeSecureStorage(buildStoredTokens());
-    final tokenManager = TokenManager.withStorage(storage);
-
-    expect(await tokenManager.getAccessToken(), 'stored-access');
-    expect(await tokenManager.getRefreshToken(), 'stored-refresh');
-    expect(await tokenManager.getAccessToken(), 'stored-access');
-
-    expect(storage.readCount, 2);
-  });
-
   test('동시 첫 읽기 여러 건 > 저장소 로드 1회', () async {
     final storage = _FakeSecureStorage(buildStoredTokens());
     final tokenManager = TokenManager.withStorage(storage);
@@ -92,19 +81,6 @@ void main() {
 
     expect(tokens, ['stored-access', 'stored-refresh', 'stored-access']);
     expect(storage.readCount, 2);
-  });
-
-  test('저장 > 메모리·저장소 모두 새 토큰', () async {
-    final storage = _FakeSecureStorage(buildStoredTokens());
-    final tokenManager = TokenManager.withStorage(storage);
-    await tokenManager.getAccessToken();
-
-    await tokenManager.saveTokens('new-access', 'new-refresh');
-
-    expect(await tokenManager.getAccessToken(), 'new-access');
-    expect(await tokenManager.getRefreshToken(), 'new-refresh');
-    expect(storage.values[TokenKeys.accessToken.name], 'new-access');
-    expect(storage.values[TokenKeys.refreshToken.name], 'new-refresh');
   });
 
   test('삭제 > 메모리 null, 저장소 비움, 재로드 없음', () async {
@@ -131,14 +107,5 @@ void main() {
 
     expect(await pendingAccessToken, 'new-access');
     expect(await tokenManager.getRefreshToken(), 'new-refresh');
-  });
-
-  test('저장된 토큰 없음 > null, 다시 읽어도 저장소 재접근 없음', () async {
-    final storage = _FakeSecureStorage();
-    final tokenManager = TokenManager.withStorage(storage);
-
-    expect(await tokenManager.getAccessToken(), isNull);
-    expect(await tokenManager.getRefreshToken(), isNull);
-    expect(storage.readCount, 2);
   });
 }

@@ -20,7 +20,9 @@ Flutter 기반 중고거래 플랫폼. iOS/Android 전용 (웹 불필요).
   - **규칙 4 — 이벤트 버스 / GlobalKey 교차호출 금지**: 전역 이벤트 버스(`AppEventBus` 류)를 새로 만들지 않는다. 상태 전파는 provider 구독으로 한다. 한 화면이 다른 화면 메서드를 `GlobalKey.currentState.x()`로 호출하지 않는다. 화면 전환·갱신은 provider(상태) + 네비게이션(행위)으로 분리한다. (예: 코치마크는 `coachMarkTriggerProvider`로 신호, 등록 후 목록 갱신은 `myItemsProvider` 구독으로 자동.)
   - **규칙 5 — 화면은 Consumer**: 공유 상태를 쓰는 화면은 `ConsumerStatefulWidget`/`ConsumerWidget`. `ref.watch`=구독, `ref.read(...).method()`=행위, `ref.listen(provider, ...)`=변경 시 로컬 로드함수 재호출(자체 페이징/변환을 가진 화면이 외부 변경을 반영하는 표준 수단). `StreamSubscription`/수동 dispose 보일러플레이트 불필요.
   - **새 기능을 만들기 전에 "이 데이터를 누가 소유하고, 누가 구독하나"를 먼저 정한다.**
-  - **새 도메인 provider 추가 레시피(repository→state→provider+test→화면 구독) / 현재 provider 현황 → 상세: `.claude/instructions/state-management.md`.** 설계 참고: `docs/superpowers/specs/2026-05-28-event-bus-to-riverpod-migration-design.md`
+  - **새 도메인 provider 추가 레시피(repository→state→provider→화면 구독) / 현재 provider 현황 → 상세: `.claude/instructions/state-management.md`.** 설계 참고: `docs/superpowers/specs/2026-05-28-event-bus-to-riverpod-migration-design.md`
+
+- **테스트는 50개 미만, 다섯 종류만**: 돈(홍보 보상), 이용자 데이터 삭제·이전, 로그인·토큰·개인정보 노출, 한 번 터진 큰 장애 재발 방지, 구조 규칙 한두 개. 새 기능 확인은 일회용으로 돌리고 지운다
 
 - **API 중복 요청 방지**: 버튼/액션에서 API를 호출할 때 진행 중인 요청을 추적한다. 항목별 액션(목록 행·타입별 토글 등)은 `Set<T> _pendingRequests` 패턴(요청 시작 시 Set에 추가, `finally`에서 제거, 이미 Set에 있으면 early return), 단일 버튼 액션은 `bool` 가드(`_isSubmitting` 등)를 써도 된다. 가드 해제는 반드시 `finally`에서 한다.
 
