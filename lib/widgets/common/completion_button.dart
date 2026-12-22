@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/models/app_motion.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/utils/common_utils.dart';
@@ -34,7 +36,7 @@ class CompletionButton extends StatelessWidget {
     this.enabledTextColor,
     this.disabledTextColor,
     this.buttonWidth = double.infinity,
-    this.buttonHeight = 56,
+    this.buttonHeight = AppLayout.mainButtonHeight,
   });
 
   @override
@@ -62,19 +64,27 @@ class CompletionButton extends StatelessWidget {
       child: AppPressable(
         onTap: effectiveEnabled ? enabledOnPressed : disabledOnPressed,
         enabled: effectiveEnabled,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(AppLayout.pillRadius),
         rippleColor: highlightColor,
         child: SizedBox(
           width: buttonWidth.w,
-          height: buttonHeight.h,
-          child: Material(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(10.r),
+          height: buttonHeight,
+          // 활성·비활성 배경색 전환
+          child: AnimatedContainer(
+            duration: AppMotion.durationFor(context, AppMotion.fast),
+            curve: AppMotion.standard,
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: BorderRadius.circular(AppLayout.pillRadius),
+            ),
             child: Center(
-              // 로딩 중이면 흰색 스피너, 아니면 버튼 텍스트
-              child: isLoading
-                  ? const CommonLoadingIndicator.white()
-                  : Text(buttonText, style: buttonTextStyle, textAlign: TextAlign.center, softWrap: false),
+              // 글자 <-> 로딩 표시 전환 (로딩 중이면 흰색 스피너)
+              child: AnimatedSwitcher(
+                duration: AppMotion.durationFor(context, AppMotion.fast),
+                child: isLoading
+                    ? const CommonLoadingIndicator.white()
+                    : Text(buttonText, style: buttonTextStyle, textAlign: TextAlign.center, softWrap: false),
+              ),
             ),
           ),
         ),

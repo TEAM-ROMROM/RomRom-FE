@@ -1,6 +1,8 @@
 // 물품 등록 카테고리 선택 바텀시트: 손잡이, 제목, 카테고리 칩 목록 (탭 즉시 닫힘)
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/common/app_sheet_handle.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/enums/item_categories.dart';
 import 'package:romrom_fe/enums/item_text_field_phrase.dart';
 import 'package:romrom_fe/models/app_colors.dart';
@@ -23,7 +25,9 @@ class RegisterCategoryBottomSheet extends StatelessWidget {
       context: context,
       backgroundColor: AppColors.primaryBlack,
       barrierColor: AppColors.opacity80Black,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.sheetRadius)),
+      ),
       isScrollControlled: true,
       builder: (context) {
         return StatefulBuilder(
@@ -52,16 +56,7 @@ class RegisterCategoryBottomSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 14.0.h),
-              child: Container(
-                width: 50.w,
-                height: 4.h,
-                decoration: BoxDecoration(color: AppColors.opacity50White, borderRadius: BorderRadius.circular(5.r)),
-              ),
-            ),
-          ),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: AppSheetHandle()),
           Padding(
             padding: EdgeInsets.only(left: 26.w, bottom: 12.h),
             child: Text(

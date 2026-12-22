@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/enums/home_popup_sheet_action.dart';
 import 'package:romrom_fe/models/apis/objects/home_popup.dart';
 import 'package:romrom_fe/models/app_colors.dart';
@@ -15,7 +16,6 @@ class HomePopupBottomSheet {
 
   // 태블릿 시트 최대 너비 (고정 px, 이미지가 화면 비례로 커지지 않게)
   static const double tabletSheetMaxWidth = 480;
-  static const double sheetCornerRadius = 24;
   static const double primaryButtonHeight = 52;
   static const double horizontalPadding = 24;
 
@@ -53,7 +53,7 @@ class HomePopupSheetContent extends StatelessWidget {
       width: double.infinity,
       decoration: const BoxDecoration(
         color: AppColors.primaryBlack,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(HomePopupBottomSheet.sheetCornerRadius)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.sheetRadius)),
       ),
       clipBehavior: Clip.antiAlias,
       child: SingleChildScrollView(

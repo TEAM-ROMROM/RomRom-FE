@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/common/app_fade_slide_in.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
@@ -49,65 +50,68 @@ class EmptyStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // 아이콘
-            Icon(icon, size: 80.sp, color: AppColors.opacity40White),
-            SizedBox(height: 24.h),
+    // 빈 상태·오류 화면 등장
+    return AppFadeSlideIn(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 24.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // 아이콘
+              Icon(icon, size: 80.sp, color: AppColors.opacity40White),
+              SizedBox(height: 24.h),
 
-            // 중앙 텍스트
-            Text(
-              centerText,
-              style: CustomTextStyles.h3.copyWith(fontWeight: FontWeight.w600, color: AppColors.textColorWhite),
-              textAlign: TextAlign.center,
-            ),
-
-            // 설명 텍스트 (옵션)
-            if (descriptionText != null) ...[
-              SizedBox(height: 12.h),
+              // 중앙 텍스트
               Text(
-                descriptionText!,
-                style: CustomTextStyles.p2.copyWith(
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.opacity60White,
-                  height: 1.5,
-                ),
+                centerText,
+                style: CustomTextStyles.h3.copyWith(fontWeight: FontWeight.w600, color: AppColors.textColorWhite),
                 textAlign: TextAlign.center,
               ),
-            ],
 
-            // 버튼 (옵션)
-            if (buttonText != null && onButtonTap != null) ...[
-              SizedBox(height: 40.h),
-              CompletionButton(
-                isEnabled: true,
-                isLoading: isButtonLoading,
-                buttonText: buttonText!,
-                enabledOnPressed: onButtonTap,
-              ),
-            ],
-
-            // 보조 글자 버튼 (옵션)
-            if (secondaryButtonText != null && onSecondaryButtonTap != null) ...[
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: onSecondaryButtonTap,
-                child: Text(
-                  secondaryButtonText!,
+              // 설명 텍스트 (옵션)
+              if (descriptionText != null) ...[
+                SizedBox(height: 12.h),
+                Text(
+                  descriptionText!,
                   style: CustomTextStyles.p2.copyWith(
+                    fontWeight: FontWeight.w400,
                     color: AppColors.opacity60White,
-                    decoration: TextDecoration.underline,
-                    decorationColor: AppColors.opacity60White,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+
+              // 버튼 (옵션)
+              if (buttonText != null && onButtonTap != null) ...[
+                SizedBox(height: 40.h),
+                CompletionButton(
+                  isEnabled: true,
+                  isLoading: isButtonLoading,
+                  buttonText: buttonText!,
+                  enabledOnPressed: onButtonTap,
+                ),
+              ],
+
+              // 보조 글자 버튼 (옵션)
+              if (secondaryButtonText != null && onSecondaryButtonTap != null) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: onSecondaryButtonTap,
+                  child: Text(
+                    secondaryButtonText!,
+                    style: CustomTextStyles.p2.copyWith(
+                      color: AppColors.opacity60White,
+                      decoration: TextDecoration.underline,
+                      decorationColor: AppColors.opacity60White,
+                    ),
                   ),
                 ),
-              ),
+              ],
+              SizedBox(height: 32.h),
             ],
-            SizedBox(height: 32.h),
-          ],
+          ),
         ),
       ),
     );

@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:romrom_fe/widgets/common/app_sheet_handle.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
@@ -52,7 +54,7 @@ class _DoNotDisturbTimePickerState extends State<_DoNotDisturbTimePicker> {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.primaryBlack,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.sheetRadius)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -60,13 +62,7 @@ class _DoNotDisturbTimePickerState extends State<_DoNotDisturbTimePicker> {
         children: [
           const SizedBox(height: 12),
           // 드래그 핸들
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(color: AppColors.opacity30White, borderRadius: BorderRadius.circular(2)),
-            ),
-          ),
+          const AppSheetHandle(),
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),

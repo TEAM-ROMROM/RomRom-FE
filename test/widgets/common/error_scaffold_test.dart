@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/common/error_scaffold.dart';
 import '../../helpers/pump_design_screen.dart';
 
@@ -24,15 +25,10 @@ Future<void> pumpErrorScaffoldFromLauncher(WidgetTester tester, ErrorScaffold er
   await tester.pumpAndSettle();
 }
 
-/// 노란 '다시 시도' 버튼 배경
-Material findRetryButtonMaterial(WidgetTester tester) {
-  return tester.widget<Material>(find.ancestor(of: find.text('다시 시도'), matching: find.byType(Material)).first);
-}
-
 void main() {
   // 기존 ChatRoomErrorView·ItemDetailErrorView 외형·동작 유지
   group('ErrorScaffold', () {
-    testWidgets('채팅방 실패 형태: 문구 + 다시 시도(노란 배경·16 간격·24/12 패딩), 뒤로 가기 콜백 호출', (tester) async {
+    testWidgets('채팅방 실패 형태: 문구 + 주 버튼 다시 시도, 뒤로 가기 콜백 호출', (tester) async {
       var backPressedCount = 0;
       var retryCount = 0;
       await pumpErrorScaffoldFromLauncher(
@@ -52,17 +48,8 @@ void main() {
       expect(messageText.style!.color, AppColors.textColorWhite);
       expect(messageText.textAlign, TextAlign.center);
 
-      expect(findRetryButtonMaterial(tester).color, AppColors.primaryYellow);
-      expect(tester.widget<Text>(find.text('다시 시도')).style!.color, AppColors.primaryBlack);
-      final retryPadding = tester.widget<Padding>(
-        find.ancestor(of: find.text('다시 시도'), matching: find.byType(Padding)).first,
-      );
-      expect(retryPadding.padding, const EdgeInsets.symmetric(horizontal: 24, vertical: 12));
-      final messageBottom = tester.getBottomLeft(find.text('채팅방을 불러오지 못했습니다.')).dy;
-      final retryTop = tester
-          .getTopLeft(find.ancestor(of: find.text('다시 시도'), matching: find.byType(Material)).first)
-          .dy;
-      expect(retryTop - messageBottom, 16);
+      // 빈 상태 공통 뷰의 주 버튼 사용
+      expect(find.byType(CompletionButton), findsOneWidget);
 
       await tester.tap(find.text('다시 시도'));
       expect(retryCount, 1);

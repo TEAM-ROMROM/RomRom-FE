@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_motion.dart';
@@ -228,7 +229,7 @@ class _CommonModalState extends State<CommonModal> {
   /// 모달 박스: 아이콘 > 메시지 > 버튼
   Widget _buildDialog({required bool isTwoButton}) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppLayout.cardRadius)),
       elevation: 0,
       backgroundColor: AppColors.secondaryBlack1,
       insetPadding: EdgeInsets.symmetric(horizontal: isTablet ? 200 : 40),
@@ -238,7 +239,7 @@ class _CommonModalState extends State<CommonModal> {
         constraints: const BoxConstraints(maxWidth: _modalWidth),
         decoration: BoxDecoration(
           color: AppColors.secondaryBlack1,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppLayout.cardRadius),
           boxShadow: const [BoxShadow(color: AppColors.opacity15Black, blurRadius: 10, offset: Offset(2, 2))],
         ),
         child: Padding(
@@ -293,10 +294,13 @@ class _CommonModalState extends State<CommonModal> {
       height: _buttonHeight,
       child: AppPressable(
         onTap: _isConfirmInProgress ? null : _onConfirmPressed,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppLayout.pillRadius),
         rippleColor: darkenBlend(widget.confirmButtonColor),
         child: Container(
-          decoration: BoxDecoration(color: widget.confirmButtonColor, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(
+            color: widget.confirmButtonColor,
+            borderRadius: BorderRadius.circular(AppLayout.pillRadius),
+          ),
           alignment: Alignment.center,
           child: _buildConfirmContent(
             CustomTextStyles.p1.copyWith(
@@ -321,12 +325,12 @@ class _CommonModalState extends State<CommonModal> {
             height: _buttonHeight,
             child: AppPressable(
               onTap: _isConfirmInProgress ? null : widget.onCancel,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppLayout.pillRadius),
               rippleColor: darkenBlend(AppColors.opacity30PrimaryBlack),
               child: Container(
                 decoration: BoxDecoration(
                   color: AppColors.opacity30PrimaryBlack,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppLayout.pillRadius),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -345,10 +349,13 @@ class _CommonModalState extends State<CommonModal> {
             height: _buttonHeight,
             child: AppPressable(
               onTap: _isConfirmInProgress ? null : _onConfirmPressed,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppLayout.pillRadius),
               rippleColor: darkenBlend(widget.confirmButtonColor),
               child: Container(
-                decoration: BoxDecoration(color: widget.confirmButtonColor, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(
+                  color: widget.confirmButtonColor,
+                  borderRadius: BorderRadius.circular(AppLayout.pillRadius),
+                ),
                 alignment: Alignment.center,
                 child: _buildConfirmContent(CustomTextStyles.p1.copyWith(fontSize: _buttonFontSize)),
               ),

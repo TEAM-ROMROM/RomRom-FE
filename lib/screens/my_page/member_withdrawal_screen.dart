@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/enums/member_withdrawal_reason.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/apis/responses/trade_response.dart';
@@ -168,7 +169,7 @@ class _MemberWithdrawalScreenState extends ConsumerState<MemberWithdrawalScreen>
                   enabledOnPressed: _submitWithdrawal,
                 ),
               ),
-              SizedBox(height: 24.h),
+              const SizedBox(height: AppLayout.bottomActionGap),
             ],
           ),
         ),

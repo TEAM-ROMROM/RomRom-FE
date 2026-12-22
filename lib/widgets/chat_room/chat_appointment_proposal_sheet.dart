@@ -2,6 +2,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/common/app_sheet_handle.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
@@ -103,16 +105,18 @@ class _ChatAppointmentProposalSheetState extends State<_ChatAppointmentProposalS
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         width: double.infinity,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: AppColors.primaryBlack,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.sheetRadius)),
         ),
-        padding: EdgeInsets.fromLTRB(24.w, 20, 24.w, 16 + MediaQuery.of(context).padding.bottom),
+        padding: EdgeInsets.fromLTRB(24.w, 12, 24.w, 16 + MediaQuery.of(context).padding.bottom),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const AppSheetHandle(),
+              const SizedBox(height: 16),
               Text('약속 잡기', style: CustomTextStyles.h3.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Text(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/enums/item_categories.dart';
 import 'package:romrom_fe/models/app_colors.dart';
@@ -103,7 +104,7 @@ class _MyCategorySettingsScreenState extends ConsumerState<MyCategorySettingsScr
                 Positioned(
                   left: 24.0.w,
                   right: 24.0.w,
-                  bottom: 76.h + MediaQuery.of(context).padding.bottom,
+                  bottom: BottomActionPadding.insetOf(context),
                   child: Center(
                     child: CompletionButton(
                       isEnabled: isSelectedCategories,

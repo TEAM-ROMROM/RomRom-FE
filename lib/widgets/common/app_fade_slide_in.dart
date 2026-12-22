@@ -92,6 +92,7 @@ class _AppFadeSlideInState extends State<AppFadeSlideIn> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    if (AppMotion.isReduced(context)) return widget.child;
     return FadeTransition(
       opacity: _opacity,
       child: SlideTransition(position: _slide, child: widget.child),

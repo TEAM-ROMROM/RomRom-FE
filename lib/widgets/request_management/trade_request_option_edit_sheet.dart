@@ -2,6 +2,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:romrom_fe/widgets/common/app_sheet_handle.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/enums/item_trade_option.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/apis/responses/trade_response.dart';
@@ -100,7 +102,7 @@ class _TradeRequestOptionEditSheetState extends ConsumerState<TradeRequestOption
       child: Container(
         decoration: const BoxDecoration(
           color: AppColors.primaryBlack,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppLayout.sheetRadius)),
         ),
         padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottomInset),
         child: Column(
@@ -108,13 +110,7 @@ class _TradeRequestOptionEditSheetState extends ConsumerState<TradeRequestOption
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // 드래그 핸들
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(color: AppColors.opacity30White, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
+            const AppSheetHandle(),
             const SizedBox(height: 16),
             Text(
               '거래 방식 수정',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/enums/trade_review_rating.dart';
 import 'package:romrom_fe/enums/trade_review_tag.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
@@ -158,7 +159,7 @@ class _TradeReviewScreenState extends ConsumerState<TradeReviewScreen> {
             Positioned(
               left: 24.w,
               right: 24.w,
-              bottom: 48.h,
+              bottom: AppLayout.bottomActionGap,
               child: CompletionButton(
                 isEnabled: _rating != null,
                 buttonText: '다음',
@@ -231,7 +232,7 @@ class _TradeReviewScreenState extends ConsumerState<TradeReviewScreen> {
             Positioned(
               left: 24.w,
               right: 24.w,
-              bottom: 48.h,
+              bottom: AppLayout.bottomActionGap,
               child: Row(
                 children: [
                   Expanded(

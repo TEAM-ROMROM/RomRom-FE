@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gradient_borders/box_borders/gradient_box_border.dart';
+import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
@@ -173,7 +174,7 @@ class _ItemPriceInputScreenState extends ConsumerState<ItemPriceInputScreen> {
                   buttonText: '완료',
                   enabledOnPressed: _onConfirm,
                 ),
-                SizedBox(height: MediaQuery.of(context).padding.bottom + 24.h),
+                SizedBox(height: BottomActionPadding.insetOf(context)),
               ],
             ),
           ),

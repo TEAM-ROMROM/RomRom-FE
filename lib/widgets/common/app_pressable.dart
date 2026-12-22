@@ -141,7 +141,7 @@ class _AppPressableState extends State<AppPressable> with SingleTickerProviderSt
       behavior: HitTestBehavior.opaque,
       // 크기만 매 프레임 갱신 (자식 위젯 재빌드 없음)
       child: ScaleTransition(
-        scale: _controller.drive(Tween<double>(begin: 1.0, end: widget.scaleDown)),
+        scale: _controller.drive(Tween<double>(begin: 1.0, end: AppMotion.isReduced(context) ? 1.0 : widget.scaleDown)),
         child: widget.enableRipple
             ? Material(
                 color: Colors.transparent,
