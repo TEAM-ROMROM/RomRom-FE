@@ -4,6 +4,7 @@ import 'package:romrom_fe/models/app_theme.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 class RegisterInputFormSkeleton extends StatelessWidget {
   const RegisterInputFormSkeleton({super.key});
@@ -12,7 +13,7 @@ class RegisterInputFormSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Skeletonizer(
       enabled: true,
-      effect: const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
+      effect: appSkeletonEffect(context),
       child: Padding(
         padding: EdgeInsets.only(right: 24.w),
         child: Column(

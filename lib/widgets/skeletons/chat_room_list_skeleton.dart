@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 /// 채팅방 리스트 스켈레톤 - SliverList 버전
 class ChatRoomListSkeletonSliver extends StatelessWidget {
@@ -33,7 +34,7 @@ class _SkeletonChatRoomItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Skeletonizer(
       enabled: true,
-      effect: const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
+      effect: appSkeletonEffect(context),
       textBoneBorderRadius: const TextBoneBorderRadius.fromHeightFactor(.3),
       ignoreContainers: true,
       child: Container(
