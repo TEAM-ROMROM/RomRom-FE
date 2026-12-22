@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 /// 홈 피드 초기 로딩 스켈레톤 — PageView 전체화면 shimmer
 class HomeFeedSkeleton extends StatelessWidget {
@@ -13,7 +14,7 @@ class HomeFeedSkeleton extends StatelessWidget {
 
     return Skeletonizer(
       enabled: true,
-      effect: const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
+      effect: appSkeletonEffect(context),
       child: Container(
         width: width,
         height: height,

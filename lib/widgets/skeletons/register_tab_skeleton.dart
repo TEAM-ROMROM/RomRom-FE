@@ -6,6 +6,7 @@ import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/utils/common_utils.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 /// 내 물품 목록 스켈레톤 - SliverList 버전 (ListView 없음)
 class RegisterTabSkeletonSliver extends StatelessWidget {
@@ -43,7 +44,7 @@ class _SkeletonTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Skeletonizer(
       enabled: true,
-      effect: const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
+      effect: appSkeletonEffect(context),
       textBoneBorderRadius: const TextBoneBorderRadius.fromHeightFactor(.3),
       ignoreContainers: true,
       child: Row(

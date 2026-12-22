@@ -5,6 +5,7 @@ import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/services/app_image_cache_manager.dart';
 import 'package:romrom_fe/utils/image_decode_size.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 /// 디스크 캐싱 네트워크 이미지 ([Image.network] 대체, 재방문 시 네트워크 요청 없음)
 /// 디코딩 크기: 확대 보기 > 원본, 지정 크기 > 그 크기, 없거나 무한대 > 레이아웃 제약 첫 유효 크기 고정
@@ -86,16 +87,16 @@ class CachedImage extends StatelessWidget {
       httpHeaders: httpHeaders,
       memCacheWidth: decodeSize.width,
       memCacheHeight: decodeSize.height,
-      placeholder: (context, url) => placeholder ?? _buildDefaultPlaceholder(),
+      placeholder: (context, url) => placeholder ?? _buildDefaultPlaceholder(context),
       errorWidget: (context, url, error) => errorWidget ?? _buildDefaultError(),
     );
   }
 
   /// 기본 로딩 플레이스홀더 — shimmer 효과
-  Widget _buildDefaultPlaceholder() {
+  Widget _buildDefaultPlaceholder(BuildContext context) {
     return Skeletonizer(
       enabled: true,
-      effect: const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
+      effect: appSkeletonEffect(context),
       child: Container(width: width, height: height, color: AppColors.secondaryBlack1),
     );
   }

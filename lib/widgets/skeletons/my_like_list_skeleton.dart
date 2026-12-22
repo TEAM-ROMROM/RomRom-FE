@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 
 /// 찜 목록 초기 로딩 스켈레톤
 class MyLikeListSkeleton extends StatelessWidget {
@@ -19,7 +20,7 @@ class MyLikeListSkeleton extends StatelessWidget {
       separatorBuilder: (_, _) => const Divider(color: AppColors.opacity10White, thickness: 1.5),
       itemBuilder: (_, _) => Skeletonizer(
         enabled: true,
-        effect: const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White),
+        effect: appSkeletonEffect(context),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
