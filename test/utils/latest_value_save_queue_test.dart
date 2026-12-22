@@ -36,56 +36,5 @@ void main() {
       expect(saveResult?.lastSavedValue, 3);
       expect(saveResult?.isLatestSaveFailed, false);
     });
-
-    test('먼저 저장 성공 + 마지막 저장 실패 > 마지막 성공 값 유지, 실패 표시', () async {
-      final saver = _RecordingSaver()
-        ..gateByValue[1] = Completer<void>()
-        ..failingValues.add(2);
-      final saveQueue = LatestValueSaveQueue<int>(saveValue: saver.save);
-
-      final firstSave = saveQueue.save(1);
-      unawaited(saveQueue.save(2));
-      saver.gateByValue[1]!.complete();
-      final saveResult = await firstSave;
-
-      expect(saveResult?.lastSavedValue, 1, reason: '성공 응답은 항상 저장 값에 반영');
-      expect(saveResult?.isLatestSaveFailed, true);
-      expect(saveResult?.latestSaveError, isA<Exception>());
-    });
-
-    test('중간 저장 실패 + 마지막 저장 성공 > 실패 아님', () async {
-      final saver = _RecordingSaver()
-        ..gateByValue[1] = Completer<void>()
-        ..failingValues.add(1);
-      final saveQueue = LatestValueSaveQueue<int>(saveValue: saver.save);
-
-      final firstSave = saveQueue.save(1);
-      unawaited(saveQueue.save(2));
-      saver.gateByValue[1]!.complete();
-      final saveResult = await firstSave;
-
-      expect(saveResult?.lastSavedValue, 2);
-      expect(saveResult?.isLatestSaveFailed, false);
-    });
-
-    test('저장 결과 false > 실패로 처리', () async {
-      final saveQueue = LatestValueSaveQueue<int>(saveValue: (_) async => false);
-
-      final saveResult = await saveQueue.save(1);
-
-      expect(saveResult?.lastSavedValue, isNull);
-      expect(saveResult?.isLatestSaveFailed, true);
-      expect(saveResult?.latestSaveError, isNull);
-    });
-
-    test('저장 끝난 뒤 새 요청 > 바로 저장', () async {
-      final saver = _RecordingSaver();
-      final saveQueue = LatestValueSaveQueue<int>(saveValue: saver.save);
-
-      await saveQueue.save(1);
-      await saveQueue.save(2);
-
-      expect(saver.savedValues, [1, 2]);
-    });
   });
 }

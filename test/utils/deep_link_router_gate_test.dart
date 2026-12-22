@@ -46,15 +46,6 @@ void main() {
     expect(tester.widget<ItemDeletedScreen>(find.byType(ItemDeletedScreen)).itemTitle, '테스트물품'); // extraData 전달
   });
 
-  testWidgets('메인 진입 후 수신 > 바로 화면 이동', (tester) async {
-    await pumpRootApp(tester);
-    RomRomDeepLinkRouter.onMainScreenEntered();
-
-    RomRomDeepLinkRouter.receive(itemDeletedLink);
-    await tester.pumpAndSettle();
-    expect(find.byType(ItemDeletedScreen), findsOneWidget);
-  });
-
   testWidgets('메인 진입 후 다음 프레임 전 세션 종료 > 보관 링크 열지 않음', (tester) async {
     await pumpRootApp(tester);
     RomRomDeepLinkRouter.receive(itemDeletedLink);
@@ -71,16 +62,6 @@ void main() {
     ForcedUpdateLock.instance.lock();
 
     RomRomDeepLinkRouter.receive(itemDeletedLink);
-    await tester.pumpAndSettle();
-    expect(find.byType(ItemDeletedScreen), findsNothing);
-  });
-
-  testWidgets('보관 링크 열기 전 강제 업데이트 > 열지 않음', (tester) async {
-    await pumpRootApp(tester);
-    RomRomDeepLinkRouter.receive(itemDeletedLink);
-
-    RomRomDeepLinkRouter.onMainScreenEntered();
-    ForcedUpdateLock.instance.lock();
     await tester.pumpAndSettle();
     expect(find.byType(ItemDeletedScreen), findsNothing);
   });

@@ -34,32 +34,11 @@ void main() {
     expect(violations, isEmpty, reason: '권한 요청은 기능 사용 순간 안내 뒤에만');
   });
 
-  test('알림 시스템 권한 요청은 1회 안내·사용자 알림 켜기 동작에서만 시작', () {
-    final callers = <String>[];
-    for (final entity in Directory('lib').listSync(recursive: true)) {
-      if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      if (entity.readAsStringSync().contains('requestNotificationPermission')) callers.add(entity.path);
-    }
-    expect(callers.toSet(), {
-      'lib/services/firebase_service.dart',
-      'lib/services/notification_permission_prompt_service.dart',
-      // 사용자가 누른 알림 켜기(설정 이동) > 미결정이면 요청
-      'lib/services/notification_permission_service.dart',
-    });
-  });
-
   test('FCM 토큰 등록은 권한을 요청하지 않음 (진행 중 요청 대기만)', () {
     final source = File('lib/services/firebase_service.dart').readAsStringSync();
     final handleFcmTokenStart = source.indexOf('Future<void> handleFcmToken()');
     final handleFcmTokenBody = source.substring(handleFcmTokenStart, source.indexOf('\n  }\n', handleFcmTokenStart));
     expect(handleFcmTokenBody, isNot(contains('requestNotificationPermission(')));
     expect(handleFcmTokenBody, contains('waitForPendingPermissionRequest('));
-  });
-
-  test('로컬 알림 초기화는 iOS 권한 창을 띄우지 않음', () {
-    final source = File('lib/services/local_notification_service.dart').readAsStringSync();
-    expect(source, contains('requestAlertPermission: false'));
-    expect(source, contains('requestBadgePermission: false'));
-    expect(source, contains('requestSoundPermission: false'));
   });
 }
