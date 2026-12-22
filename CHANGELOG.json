@@ -1,11 +1,30 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-22T05:54:20Z",
-    "currentVersion": "1.10.164",
-    "totalReleases": 136,
+    "lastUpdated": "2026-12-22T06:24:52Z",
+    "currentVersion": "1.10.165",
+    "totalReleases": 137,
     "projectType": "flutter"
   },
   "releases": [
+    {
+      "version": "1.10.165",
+      "project_type": "flutter",
+      "date": "2026-12-22",
+      "pr_number": 1062,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **개선**\n  * 화면 아래 버튼의 위치와 모양을 통일했어요\n  * 팝업창과 아래에서 올라오는 창의 모양을 다듬었어요\n  * 상태가 바뀔 때 부드럽게 전환돼요\n  * 기기의 '동작 줄이기' 설정을 반영해요",
+      "parsed_changes": {
+        "개선": {
+          "title": "개선",
+          "items": [
+            "화면 아래 버튼의 위치와 모양을 통일했어요",
+            "팝업창과 아래에서 올라오는 창의 모양을 다듬었어요",
+            "상태가 바뀔 때 부드럽게 전환돼요",
+            "기기의 '동작 줄이기' 설정을 반영해요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "1.10.164",
       "project_type": "flutter",
