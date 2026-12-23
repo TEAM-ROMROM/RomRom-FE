@@ -10,6 +10,7 @@ import 'package:romrom_fe/providers/notification_unread_count_provider.dart';
 import 'package:romrom_fe/repositories/notification_repository.dart';
 import 'package:romrom_fe/states/notification_list_state.dart';
 import 'package:romrom_fe/utils/notification_read_rules.dart';
+import 'package:romrom_fe/utils/paged_list_rules.dart';
 
 /// 알림 목록·미확인 개수 단일 소유 provider
 /// 구독: 알림 화면(목록), 홈 탭(배지)
@@ -105,7 +106,11 @@ class NotificationListNotifier extends AsyncNotifier<NotificationListState> {
       final latest = state.valueOrNull ?? current;
       state = AsyncData(
         latest.copyWith(
-          notifications: [...latest.notifications, ...fetched],
+          notifications: appendUniqueById(
+            current: latest.notifications,
+            next: fetched,
+            idOf: (notification) => notification.notificationHistoryId,
+          ),
           nextPageNumber: current.nextPageNumber + 1,
           hasMore: _hasMorePages(page, fetchedCount: fetched.length, pageSize: notificationPageSize),
           isLoadingMore: false,
