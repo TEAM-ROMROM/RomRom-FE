@@ -150,7 +150,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final service = AppReviewService();
     if (await service.shouldShow(tradeTriggered: false)) {
-      if (mounted) await AppReviewPopup.show(context, service);
+      // 조건 확인 중 다른 화면이 열렸으면 생략 (표시 직전 재확인)
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) await AppReviewPopup.show(context, service);
     }
   }
 
