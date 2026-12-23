@@ -40,6 +40,8 @@ class ChatAppointmentCard extends StatelessWidget {
     final bool isCanceled = appointment.status == ChatAppointmentStatus.canceled;
     final Color contentColor = isCanceled ? AppColors.opacity50White : AppColors.primaryYellow;
     final appointmentAt = appointment.appointmentAt;
+    // 지난 약속은 취소·수락 버튼 없음 (서버도 지난 약속 수락 거절, #1089)
+    final bool isPast = appointmentAt != null && !appointmentAt.isAfter(DateTime.now());
 
     return Padding(
       padding: EdgeInsets.only(top: topGap),
@@ -74,7 +76,7 @@ class ChatAppointmentCard extends StatelessWidget {
               SizedBox(height: 4.h),
               _buildInfoRow(icon: AppIcons.location, text: appointment.placeName!, color: contentColor),
             ],
-            if (onCancel != null || onAccept != null) _buildButtons(),
+            if (!isPast && (onCancel != null || onAccept != null)) _buildButtons(),
           ],
         ),
       ),

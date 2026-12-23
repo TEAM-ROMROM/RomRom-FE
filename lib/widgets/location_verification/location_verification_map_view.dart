@@ -7,6 +7,7 @@ import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/location_verification/location_recheck_text_button.dart';
+import 'package:romrom_fe/widgets/location_verification/location_verification_bottom_panel.dart';
 import 'package:shadex/shadex.dart';
 
 /// GPS로 확인한 동네 표시: 고정 지도(제스처 전부 끔) + 중앙 핀 + 동네 이름 + 인증 버튼·다시 확인
@@ -41,7 +42,7 @@ class LocationVerificationMapView extends StatelessWidget {
               options: NaverMapViewOptions(
                 initialCameraPosition: NCameraPosition(target: position, zoom: neighborhoodZoomLevel),
                 logoAlign: NLogoAlign.leftBottom,
-                logoMargin: NEdgeInsets.fromEdgeInsets(const EdgeInsets.only(left: 24, bottom: 180)),
+                logoMargin: NEdgeInsets.fromEdgeInsets(const EdgeInsets.only(left: 24, bottom: 220)),
                 scrollGesturesEnable: false,
                 zoomGesturesEnable: false,
                 rotationGesturesEnable: false,
@@ -68,11 +69,10 @@ class LocationVerificationMapView extends StatelessWidget {
 
         // 동네 이름 + 인증 버튼 + 다시 확인
         Positioned(
-          left: 24.w,
-          right: 24.w,
+          left: 16.w,
+          right: 16.w,
           bottom: BottomActionPadding.insetOf(context),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: LocationVerificationBottomPanel(
             children: [
               Container(
                 margin: const EdgeInsets.only(bottom: 8),

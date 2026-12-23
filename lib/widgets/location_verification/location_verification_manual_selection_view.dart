@@ -10,6 +10,7 @@ import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/models/location_address.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/location_verification/location_recheck_text_button.dart';
+import 'package:romrom_fe/widgets/location_verification/location_verification_bottom_panel.dart';
 import 'package:shadex/shadex.dart';
 
 /// 서비스 지역 밖 동네 선택: 안내 문구 + 움직이는 지도(중앙 핀 = 선택 위치) + 선택 동네 + 인증 버튼·다시 확인
@@ -70,7 +71,7 @@ class _LocationVerificationManualSelectionViewState extends State<LocationVerifi
                 zoom: LocationVerificationManualSelectionView.koreaOverviewZoomLevel,
               ),
               logoAlign: NLogoAlign.leftBottom,
-              logoMargin: NEdgeInsets.fromEdgeInsets(const EdgeInsets.only(left: 24, bottom: 180)),
+              logoMargin: NEdgeInsets.fromEdgeInsets(const EdgeInsets.only(left: 24, bottom: 220)),
               locationButtonEnable: false,
             ),
             onMapReady: (controller) {
@@ -111,11 +112,10 @@ class _LocationVerificationManualSelectionViewState extends State<LocationVerifi
 
         // 선택 동네 + 인증 버튼 + 다시 확인
         Positioned(
-          left: 24.w,
-          right: 24.w,
+          left: 16.w,
+          right: 16.w,
           bottom: BottomActionPadding.insetOf(context),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: LocationVerificationBottomPanel(
             children: [
               if (selectedAddress != null)
                 Container(
