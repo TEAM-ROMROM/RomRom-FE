@@ -37,10 +37,16 @@ class NotificationPermissionService {
   Future<bool> isPermissionDeclined() async {
     await waitForPendingPermissionRequest();
     if (await _readAuthorizationStatus() != AuthorizationStatus.denied) return false;
-    // Android 13+ 는 미결정도 거부로 응답 > 권한을 물은 적이 있을 때만 거부 (#1063)
+    // Android 13+ 는 미결정도 거부로 응답 > 시스템 권한을 요청한 적이 있을 때만 거부 (#1063)
     if (defaultTargetPlatform != TargetPlatform.android) return true;
     final preferences = await SharedPreferences.getInstance();
-    return preferences.getBool(StorageKeys.notificationPermissionPromptAsked.key) == true;
+    return preferences.getBool(StorageKeys.notificationSystemPermissionRequested.key) == true;
+  }
+
+  /// 시스템 권한 요청 사실 기록 (Android 거부 판정 기준)
+  static Future<void> recordSystemPermissionRequest() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(StorageKeys.notificationSystemPermissionRequested.key, true);
   }
 
   /// 알림 권한 요청 또는 시스템 설정 화면 이동
@@ -50,9 +56,10 @@ class NotificationPermissionService {
     // 진행 중 권한 요청이 있으면 응답 후 재요청 (동시 requestPermission 충돌 방지)
     await waitForPendingPermissionRequest();
     debugPrint('[NotificationPermission] 권한 요청 시작');
-    // 물은 적 있음 기록 (거부 판정 기준)
+    // 안내·시스템 요청 기록 (재안내 차단, 거부 판정 기준)
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(StorageKeys.notificationPermissionPromptAsked.key, true);
+    await recordSystemPermissionRequest();
     final settings = await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
     final status = settings.authorizationStatus;
     final granted = isGrantedStatus(status);

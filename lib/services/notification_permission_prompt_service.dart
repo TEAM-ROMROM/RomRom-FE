@@ -53,6 +53,8 @@ class NotificationPermissionPromptService {
   /// 시스템 권한 요청 > 허용 시 FCM 토큰 등록 (허용 여부 반환)
   Future<bool> requestPermissionAndRegisterToken() async {
     try {
+      // 거부 판정 기준 기록 (요청 전: 응답 대기 뒤 동기화가 바로 읽음)
+      await NotificationPermissionService.recordSystemPermissionRequest();
       await _requestSystemPermission();
       final isGranted = NotificationPermissionService.isGrantedStatus(await _readAuthorizationStatus());
       // 허용 직후 토큰 재등록 (권한 전 발급·저장 실패분 보정)
