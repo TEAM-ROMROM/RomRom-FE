@@ -4,6 +4,7 @@ import 'package:romrom_fe/models/item_search_query.dart';
 import 'package:romrom_fe/providers/item_repository_provider.dart';
 import 'package:romrom_fe/repositories/item_repository.dart';
 import 'package:romrom_fe/states/item_search_state.dart';
+import 'package:romrom_fe/utils/paged_list_rules.dart';
 
 /// 물품 검색 결과 단일 소유 provider (검색 화면 전용, 화면 닫으면 해제) (#1008)
 final itemSearchProvider = AsyncNotifierProvider.autoDispose<ItemSearchNotifier, ItemSearchState>(
@@ -64,7 +65,7 @@ class ItemSearchNotifier extends AutoDisposeAsyncNotifier<ItemSearchState> {
       if (generation != _searchGeneration) return;
       state = AsyncData(
         current.copyWith(
-          items: [...current.items, ...nextPage.items],
+          items: appendUniqueById(current: current.items, next: nextPage.items, idOf: (item) => item.itemId),
           nextPageNumber: current.nextPageNumber + 1,
           hasMore: nextPage.hasMore,
           isLoadingMore: false,

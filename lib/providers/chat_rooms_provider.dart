@@ -10,6 +10,7 @@ import 'package:romrom_fe/repositories/chat_repository.dart';
 import 'package:romrom_fe/states/chat_rooms_state.dart';
 import 'package:romrom_fe/utils/chat_room_list_rules.dart';
 import 'package:romrom_fe/utils/single_flight.dart';
+import 'package:romrom_fe/utils/paged_list_rules.dart';
 
 final chatRoomsProvider = AsyncNotifierProvider<ChatRoomsNotifier, ChatRoomsState>(ChatRoomsNotifier.new);
 
@@ -125,7 +126,8 @@ class ChatRoomsNotifier extends AsyncNotifier<ChatRoomsState> {
     final nextPage = cur.currentPage + 1;
     final paged = await _repo.getChatRooms(pageNumber: nextPage, pageSize: _pageSize);
     final filtered = paged.content.where((r) => r.blocked != true).toList();
-    state = AsyncData(cur.copyWith(rooms: [...cur.rooms, ...filtered], currentPage: nextPage, hasMore: !paged.last));
+    final rooms = appendUniqueById(current: cur.rooms, next: filtered, idOf: (room) => room.chatRoomId);
+    state = AsyncData(cur.copyWith(rooms: rooms, currentPage: nextPage, hasMore: !paged.last));
   }
 
   /// WS 새 메시지 도착 시: 해당 방 last*/unread 업데이트.
