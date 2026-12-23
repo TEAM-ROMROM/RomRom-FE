@@ -69,8 +69,11 @@ class ChatAppointmentCard extends StatelessWidget {
                 text: formatAppointmentDateTime(appointmentAt),
                 color: contentColor,
               ),
-            SizedBox(height: 4.h),
-            _buildInfoRow(icon: AppIcons.location, text: appointment.placeName ?? '', color: contentColor),
+            // 보관 기간이 지나 장소를 지운 약속은 장소 줄 생략 (#924)
+            if (appointment.placeName?.isNotEmpty ?? false) ...[
+              SizedBox(height: 4.h),
+              _buildInfoRow(icon: AppIcons.location, text: appointment.placeName!, color: contentColor),
+            ],
             if (onCancel != null || onAccept != null) _buildButtons(),
           ],
         ),

@@ -66,6 +66,15 @@ class _ChatLocationBubbleState extends State<ChatLocationBubble> {
   @override
   Widget build(BuildContext context) {
     final double bubbleWidth = 264.w;
+    // 보관 기간이 지나 좌표를 지운 메시지: 지도·버튼 없이 안내만 (#924)
+    if (widget.message.latitude == null || widget.message.longitude == null) {
+      return Container(
+        width: bubbleWidth,
+        padding: EdgeInsets.all(16.w),
+        decoration: BoxDecoration(color: AppColors.secondaryBlack1, borderRadius: BorderRadius.circular(10.r)),
+        child: Text('보관 기간이 지난 위치예요', style: CustomTextStyles.p3.copyWith(color: AppColors.opacity60White)),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(10.r),
       child: Container(

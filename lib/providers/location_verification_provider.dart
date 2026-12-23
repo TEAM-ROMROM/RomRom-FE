@@ -127,6 +127,13 @@ class LocationVerificationNotifier extends AsyncNotifier<LocationVerificationSta
     state = AsyncData(LocationVerificationState(record: record));
   }
 
+  /// 저장한 동네 위치 삭제: 서버 삭제 > 로컬 기록·플래그 제거 (실패 시 예외 전달)
+  Future<void> deleteSavedLocation() async {
+    await ref.read(memberProfileProvider.notifier).deleteLocation();
+    await _repository.clearSavedLocation();
+    state = const AsyncData(LocationVerificationState());
+  }
+
   /// 인증 기록 삭제 (다음 기능 사용 시 다시 인증)
   Future<void> clear() async {
     await _repository.clearRecord();

@@ -107,6 +107,17 @@ class MemberApi {
     );
   }
 
+  /// 저장한 동네 위치 삭제 API
+  /// `POST /api/members/delete/location`
+  Future<void> deleteMemberLocation() async {
+    await ApiClient.sendMultipartRequest(
+      url: '${AppUrls.baseUrl}/api/members/delete/location',
+      fields: <String, dynamic>{},
+      isAuthRequired: true,
+      onSuccess: (_) {},
+    );
+  }
+
   /// 회원 정보 조회 API
   /// `POST /api/members/get`
   Future<MemberResponse> getMemberInfo() async {
