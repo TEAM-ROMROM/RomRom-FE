@@ -10,6 +10,7 @@ import 'package:romrom_fe/models/apis/responses/naver_address_response.dart';
 import 'package:romrom_fe/models/app_urls.dart';
 import 'package:romrom_fe/models/location_address.dart';
 import 'package:romrom_fe/services/address_lookup_cache.dart';
+import 'package:romrom_fe/services/verification_position_finder.dart';
 
 class LocationService {
   static final LocationService _instance = LocationService._internal();
@@ -61,6 +62,19 @@ class LocationService {
       );
     } catch (e) {
       log('Error getting location: $e');
+      return _getRecentPosition();
+    }
+  }
+
+  /// 새 좌표 실패(실내 등) > OS 최근 위치 (인증과 같은 나이 상한, 없으면 null)
+  Future<Position?> _getRecentPosition() async {
+    try {
+      final position = await Geolocator.getLastKnownPosition();
+      if (position == null) return null;
+      final age = DateTime.now().difference(position.timestamp);
+      return age <= VerificationPositionFinder.maximumLastKnownAge ? position : null;
+    } catch (e) {
+      log('Error getting last known location: $e');
       return null;
     }
   }

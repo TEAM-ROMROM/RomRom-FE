@@ -7,8 +7,9 @@ import 'package:romrom_fe/models/geographic_bounds.dart';
 import 'package:romrom_fe/models/gps_location_check_result.dart';
 import 'package:romrom_fe/models/location_address.dart';
 import 'package:romrom_fe/services/location_service.dart';
+import 'package:romrom_fe/services/verification_position_finder.dart';
 
-/// 동네 인증용 실제 GPS 확인: 위치 서비스 > 권한 > 정확한 위치 > 현재 좌표 > 가상 위치 > 정확도 > 서비스 지역 > 동네 주소
+/// 동네 인증용 실제 위치 확인: 위치 서비스 > 권한 > 정확한 위치 > 좌표(가상 위치·정확도 통과) > 서비스 지역 > 동네 주소
 /// 권한 요청은 [checkCurrentLocation] 호출 시에만 (호출 전 앱 안내 필수), 지도 선택은 서비스 지역 밖 결과일 때만
 class GpsLocationVerifier {
   // 서비스 지역(대한민국) 대략 범위: 위도 33.0~38.7, 경도 124.5~131.9 (네이버 역지오코딩 지원 범위, 해외 심사 대응)
@@ -23,14 +24,11 @@ class GpsLocationVerifier {
   // 인증 허용 수평 오차 상한 (100m, 넘으면 실내 등 > 재시도 안내)
   static const double maximumAccuracyMeters = 100;
 
-  // 현재 좌표 조회 대기 상한 (15초, 실내 GPS 지연 고려)
-  static const Duration positionTimeLimit = Duration(seconds: 15);
-
   final Future<bool> Function() _isLocationServiceEnabled;
   final Future<LocationPermission> Function() _checkPermission;
   final Future<LocationPermission> Function() _requestPermission;
   final Future<LocationAccuracyStatus> Function() _getLocationAccuracy;
-  final Future<Position> Function(LocationSettings locationSettings) _getCurrentPosition;
+  late final VerificationPositionFinder _positionFinder;
   final Future<LocationAddress?> Function(double latitude, double longitude) _lookupAddress;
   final Future<bool> Function() _openAppSettings;
   final Future<bool> Function() _openLocationSettings;
@@ -41,6 +39,7 @@ class GpsLocationVerifier {
     Future<LocationPermission> Function()? requestPermission,
     Future<LocationAccuracyStatus> Function()? getLocationAccuracy,
     Future<Position> Function(LocationSettings locationSettings)? getCurrentPosition,
+    Future<Position?> Function()? getLastKnownPosition,
     Future<LocationAddress?> Function(double latitude, double longitude)? lookupAddress,
     Future<bool> Function()? openAppSettings,
     Future<bool> Function()? openLocationSettings,
@@ -48,39 +47,34 @@ class GpsLocationVerifier {
        _checkPermission = checkPermission ?? Geolocator.checkPermission,
        _requestPermission = requestPermission ?? Geolocator.requestPermission,
        _getLocationAccuracy = getLocationAccuracy ?? Geolocator.getLocationAccuracy,
-       _getCurrentPosition =
-           getCurrentPosition ??
-           ((locationSettings) => Geolocator.getCurrentPosition(locationSettings: locationSettings)),
        _lookupAddress =
            lookupAddress ??
            ((latitude, longitude) => LocationService().getAddressFromCoordinates(NLatLng(latitude, longitude))),
        _openAppSettings = openAppSettings ?? Geolocator.openAppSettings,
-       _openLocationSettings = openLocationSettings ?? Geolocator.openLocationSettings;
+       _openLocationSettings = openLocationSettings ?? Geolocator.openLocationSettings {
+    _positionFinder = VerificationPositionFinder(
+      getCurrentPosition:
+          getCurrentPosition ??
+          ((locationSettings) => Geolocator.getCurrentPosition(locationSettings: locationSettings)),
+      getLastKnownPosition: getLastKnownPosition ?? Geolocator.getLastKnownPosition,
+      findPositionFailure: findPositionFailure,
+    );
+  }
 
   /// 권한 상태 확인 (시스템 팝업 없음, 앱 안내 노출 여부 판단용)
   Future<LocationPermission> checkPermission() => _checkPermission();
 
-  /// 현재 GPS 위치 확인 1회 (권한 미허용 + [shouldRequestPermission] > 시스템 권한 요청 1회, 영구 거부면 요청 없이 실패)
+  /// 현재 위치 확인 1회 (권한 미허용 + [shouldRequestPermission] > 시스템 권한 요청 1회, 영구 거부면 요청 없이 실패)
   /// 설정 복귀 재확인 등 사용자 탭이 아닌 호출은 [shouldRequestPermission] false
   Future<GpsLocationCheckResult> checkCurrentLocation({bool shouldRequestPermission = true}) async {
     // 위치 서비스·권한·정확한 위치 (좌표 조회 전 차단)
     final accessFailure = await _findLocationAccessFailure(shouldRequestPermission: shouldRequestPermission);
     if (accessFailure != null) return GpsLocationCheckResult.failed(accessFailure);
 
-    // 현재 좌표 (고정밀, 시간 제한)
-    final Position position;
-    try {
-      position = await _getCurrentPosition(
-        const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: positionTimeLimit),
-      );
-    } catch (error) {
-      debugPrint('[location verification] position failed : $error');
-      return const GpsLocationCheckResult.failed(LocationVerificationFailure.positionUnavailable);
-    }
-
-    // 좌표 신뢰도 (가상 위치 > 오차)
-    final positionFailure = findPositionFailure(position);
-    if (positionFailure != null) return GpsLocationCheckResult.failed(positionFailure);
+    // 좌표 확보 (가상 위치·오차 상한 통과한 것만)
+    final found = await _positionFinder.find();
+    final position = found.position;
+    if (position == null) return GpsLocationCheckResult.failed(found.failure!);
 
     // 서비스 지역 밖 실제 위치 > 지도 직접 선택 (역지오코딩 결과 없음)
     if (!koreaServiceAreaBounds.contains(position.latitude, position.longitude)) {
