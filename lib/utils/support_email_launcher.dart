@@ -4,7 +4,6 @@ import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_urls.dart';
-import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:romrom_fe/widgets/common/common_modal.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,7 +29,7 @@ Future<void> launchSupportEmail(BuildContext context, {required String subject})
 Future<void> _showSupportAddress(BuildContext context) async {
   await CommonModal.confirm(
     context: context,
-    message: '${'메일 앱을 열 수 없어요.\n아래 주소로 문의해 주세요.'.noBreak}\n\n${AppUrls.supportEmailAddress}',
+    message: '메일 앱을 열 수 없어요.\n아래 주소로 문의해 주세요.\n\n${AppUrls.supportEmailAddress}',
     cancelText: '닫기',
     confirmText: '주소 복사',
     icon: AppIcons.infoCircle,
