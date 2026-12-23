@@ -48,6 +48,14 @@ class LocationVerificationRepository {
     await preferences.setBool('isMemberLocationSaved', true);
   }
 
+  /// 저장한 동네 위치 삭제 후: 인증 기록 + 위치 저장 플래그 제거
+  Future<void> clearSavedLocation() async {
+    await clearRecord();
+    final preferences = await SharedPreferences.getInstance();
+    UserInfo().isMemberLocationSaved = false;
+    await preferences.setBool('isMemberLocationSaved', false);
+  }
+
   /// 인증 기록 삭제
   Future<void> clearRecord() async {
     final preferences = await SharedPreferences.getInstance();

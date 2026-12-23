@@ -3,6 +3,8 @@ import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:romrom_fe/widgets/common/common_modal.dart';
+import 'package:romrom_fe/models/user_info.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
@@ -145,7 +147,42 @@ class _MyLocationVerificationScreenState extends ConsumerState<MyLocationVerific
       backgroundColor: AppColors.primaryBlack,
       appBar: CommonAppBar(title: '동네 인증', showBottomBorder: true, onBackPressed: () => Navigator.pop(context, false)),
       body: _buildBody(),
+      bottomNavigationBar: UserInfo().isMemberLocationSaved == true ? _buildDeleteLocationButton() : null,
     );
+  }
+
+  /// 저장한 동네 위치 삭제 버튼 (저장한 위치가 있을 때만)
+  Widget _buildDeleteLocationButton() {
+    return SafeArea(
+      child: TextButton(
+        onPressed: _isSaving ? null : _onDeleteLocationPressed,
+        child: Text('저장한 동네 위치 삭제', style: CustomTextStyles.p3.copyWith(color: AppColors.opacity60White)),
+      ),
+    );
+  }
+
+  /// 삭제 확인 1회 > 삭제 > 완료 안내 > 화면 닫기, 실패 > 오류 안내
+  Future<void> _onDeleteLocationPressed() async {
+    final bool? isConfirmed = await CommonModal.confirm(
+      context: context,
+      message: '저장한 동네 위치를 삭제할까요?\n삭제하면 동네 인증을 다시 해야 해요.',
+      confirmText: '삭제',
+      onCancel: () => Navigator.pop(context, false),
+      onConfirm: () => Navigator.pop(context, true),
+    );
+    if (isConfirmed != true || !mounted) return;
+    setState(() => _isSaving = true);
+    try {
+      await ref.read(locationVerificationProvider.notifier).deleteSavedLocation();
+      if (!mounted) return;
+      CommonSnackBar.show(context: context, message: '저장한 동네 위치를 삭제했어요.', type: SnackBarType.success);
+      Navigator.pop(context, false);
+    } catch (error) {
+      if (!mounted) return;
+      CommonSnackBar.show(context: context, message: ErrorUtils.getErrorMessage(error), type: SnackBarType.error);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   /// 단계별 본문: 확인 중 > 로딩, 확인 전(안내 모달 중) > 빈 화면, 실패 > 사유 안내, 서비스 지역 밖 > 지도 선택, 성공 > 확인된 동네 지도

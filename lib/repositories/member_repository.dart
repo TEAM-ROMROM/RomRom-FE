@@ -75,4 +75,7 @@ class MemberRepository {
   /// 약관 동의 저장 (마케팅 동의 여부 포함 > 서버 저장 성공 여부)
   Future<bool> saveTermsAgreement({required bool isMarketingInfoAgreed}) =>
       _api.saveTermsAgreement(isMarketingInfoAgreed: isMarketingInfoAgreed);
+
+  /// 저장한 동네 위치 삭제
+  Future<void> deleteLocation() => _api.deleteMemberLocation();
 }

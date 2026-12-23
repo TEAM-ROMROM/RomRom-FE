@@ -61,6 +61,12 @@ class MemberProfileNotifier extends AsyncNotifier<MemberProfileState> {
   }
 
   /// 회원 위치 저장 > 재조회 (인증 방식 있으면 서버 동네 인증 기록, 실패 시 예외 전달)
+  /// 저장한 동네 위치 삭제 > 프로필 다시 조회
+  Future<void> deleteLocation() async {
+    await _repo.deleteLocation();
+    await reload();
+  }
+
   Future<void> saveLocation({
     required double longitude,
     required double latitude,
