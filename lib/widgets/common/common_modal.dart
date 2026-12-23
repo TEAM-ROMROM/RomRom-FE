@@ -260,7 +260,7 @@ class _CommonModalState extends State<CommonModal> {
               const SizedBox(height: 16),
               // 메시지
               Text(
-                widget.message,
+                widget.message.noBreak,
                 style: CustomTextStyles.p2.copyWith(
                   fontSize: _messageFontSize,
                   fontWeight: FontWeight.w600,

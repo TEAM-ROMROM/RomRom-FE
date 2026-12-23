@@ -1,3 +1,4 @@
+import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -129,7 +130,7 @@ class _KeywordAlertSettingsScreenState extends ConsumerState<KeywordAlertSetting
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            KeywordAlertSettingsScreen.descriptionText,
+            KeywordAlertSettingsScreen.descriptionText.noBreak,
             style: CustomTextStyles.p2.copyWith(color: AppColors.opacity60White, fontWeight: FontWeight.w500),
           ),
           SizedBox(height: 16.h),

@@ -124,7 +124,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primaryBlack,
-      appBar: CommonAppBar(title: '설정', onBackPressed: () => Navigator.pop(context)),
+      appBar: CommonAppBar(title: '알림 설정', onBackPressed: () => Navigator.pop(context)),
       body: _buildBody(),
     );
   }
@@ -200,7 +200,7 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                   Text(type.title, style: CustomTextStyles.p2.copyWith(color: AppColors.textColorWhite)),
                   SizedBox(height: 8.h),
                   Text(
-                    type.description,
+                    type.description.noBreak,
                     style: CustomTextStyles.p3.copyWith(color: AppColors.opacity60White, fontWeight: FontWeight.w500),
                   ),
                 ],
