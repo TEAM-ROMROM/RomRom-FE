@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:romrom_fe/debug/debug_config.dart';
 import 'package:romrom_fe/models/app_urls.dart';
+import 'package:romrom_fe/utils/app_build_type.dart' as app_build_type;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class RuntimeUrlManager {
@@ -16,7 +17,9 @@ class RuntimeUrlManager {
   final List<void Function(String)> _listeners = [];
 
   // 서버 주소 변경은 디버그·테스트 빌드만 (#1065)
-  bool get _isOverridable => kDebugMode || DebugConfig.isTestBuild;
+  // 릴리스는 조건 2개 모두: 컴파일 플래그 IS_TEST_BUILD(테스트 워크플로만 전달), .env TEST_BUILD
+  // 스토어 빌드는 .env 에 TEST_BUILD 가 섞여도 운영 서버
+  bool get _isOverridable => kDebugMode || (app_build_type.isTestBuild && DebugConfig.isTestBuild);
 
   String get baseUrl {
     if (!_isOverridable) return _prodUrl;
