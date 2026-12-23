@@ -173,7 +173,7 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
               ),
               _MenuItem(
                 label: '문의하기',
-                icon: AppIcons.information,
+                icon: AppIcons.infoCircle,
                 onTap: () => launchSupportEmail(context, subject: '[롬롬 문의] 앱 버전: v$_appVersion'),
               ),
               _MenuItem(

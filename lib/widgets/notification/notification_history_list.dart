@@ -1,11 +1,10 @@
 // 알림함 목록 본문 (sliver, 보이는 행만 생성): 탭별 빈 상태 문구, 첫 화면 행 순차 등장, 다음 페이지 조회 중 표시
+import 'package:romrom_fe/widgets/common/empty_state_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:romrom_fe/enums/notification_type.dart';
 import 'package:romrom_fe/utils/notification_mute_rules.dart';
-import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_motion.dart';
-import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/app_fade_slide_in.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/notification_item_widget.dart';
@@ -78,17 +77,9 @@ class _NotificationHistoryListState extends State<NotificationHistoryList> {
   }
 
   Widget _buildEmptyState() {
-    return AppFadeSlideIn(
-      child: Container(
-        height: 300.h,
-        padding: EdgeInsets.symmetric(horizontal: 24.w),
-        child: Center(
-          child: Text(
-            widget.isRomromNewsTab ? '롬롬 소식이 없습니다' : '알림이 없습니다',
-            style: CustomTextStyles.p2.copyWith(color: AppColors.opacity60White),
-          ),
-        ),
-      ),
+    return EmptyStateView(
+      icon: Icons.notifications_none_rounded,
+      centerText: widget.isRomromNewsTab ? '롬롬 소식이 없어요' : '알림이 없어요',
     );
   }
 

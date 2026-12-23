@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -175,7 +176,7 @@ class CommonSnackBar {
                             ),
                             Expanded(
                               child: Text(
-                                message.trim(),
+                                message.trim().noBreak,
                                 style: CustomTextStyles.p2.copyWith(height: 1.4),
                                 softWrap: true,
                               ),

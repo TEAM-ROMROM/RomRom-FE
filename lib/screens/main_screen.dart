@@ -146,6 +146,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
 
   /// 앱 복귀 시 리뷰 팝업 조건 체크 (iOS/Android 공통)
   Future<void> _tryShowReviewPopup() async {
+    // 메인 위에 다른 화면이 있으면 생략 (실패 화면 위 평가 요청 방지)
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     final service = AppReviewService();
     if (await service.shouldShow(tradeTriggered: false)) {
       if (mounted) await AppReviewPopup.show(context, service);

@@ -1,3 +1,4 @@
+import 'package:romrom_fe/widgets/common/empty_state_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:romrom_fe/models/apis/objects/keyword_alert.dart';
@@ -31,23 +32,11 @@ class KeywordAlertList extends StatelessWidget {
 
   /// 빈 목록 안내 (키보드가 올라와도 넘치지 않게 스크롤)
   Widget _buildEmptyGuide() {
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(top: 40.h),
-      child: Column(
-        children: [
-          Icon(Icons.notifications_none_rounded, size: 48.sp, color: AppColors.opacity40White),
-          SizedBox(height: 16.h),
-          Text(
-            '등록한 키워드가 없어요',
-            style: CustomTextStyles.p1.copyWith(color: AppColors.textColorWhite, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '찾는 물건 이름을 등록해 보세요',
-            style: CustomTextStyles.p2.copyWith(color: AppColors.opacity60White, fontWeight: FontWeight.w400),
-            textAlign: TextAlign.center,
-          ),
-        ],
+    return const SingleChildScrollView(
+      child: EmptyStateView(
+        icon: Icons.notifications_none_rounded,
+        centerText: '등록한 키워드가 없어요',
+        descriptionText: '찾는 물건 이름을 등록해 보세요',
       ),
     );
   }
