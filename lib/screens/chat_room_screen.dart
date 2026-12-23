@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
@@ -17,6 +18,7 @@ import 'package:romrom_fe/models/apis/objects/chat_room_detail_dto.dart';
 import 'package:romrom_fe/models/apis/objects/chat_user_state.dart';
 import 'package:romrom_fe/repositories/chat_repository.dart';
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/models/chat_appointment_proposal.dart';
 import 'package:romrom_fe/models/app_motion.dart';
 import 'package:romrom_fe/utils/chat_message_action_rules.dart';
 import 'package:romrom_fe/utils/chat_message_send_rules.dart';
