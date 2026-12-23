@@ -70,8 +70,9 @@ class _LocationVerificationManualSelectionViewState extends State<LocationVerifi
                 target: LocationVerificationManualSelectionView.koreaCenterPosition,
                 zoom: LocationVerificationManualSelectionView.koreaOverviewZoomLevel,
               ),
-              logoAlign: NLogoAlign.leftBottom,
-              logoMargin: NEdgeInsets.fromEdgeInsets(const EdgeInsets.only(left: 24, bottom: 220)),
+              // 지도 로고: 하단 판을 피해 위쪽, 안내 문구 아래 (#1089)
+              logoAlign: NLogoAlign.leftTop,
+              logoMargin: NEdgeInsets.fromEdgeInsets(const EdgeInsets.only(left: 24, top: 96)),
               locationButtonEnable: false,
             ),
             onMapReady: (controller) {

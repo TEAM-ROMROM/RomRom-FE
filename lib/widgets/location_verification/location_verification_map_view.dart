@@ -41,8 +41,9 @@ class LocationVerificationMapView extends StatelessWidget {
             child: NaverMap(
               options: NaverMapViewOptions(
                 initialCameraPosition: NCameraPosition(target: position, zoom: neighborhoodZoomLevel),
-                logoAlign: NLogoAlign.leftBottom,
-                logoMargin: NEdgeInsets.fromEdgeInsets(const EdgeInsets.only(left: 24, bottom: 220)),
+                // 하단 판에 가리지 않게 지도 로고는 위쪽 (#1089)
+                logoAlign: NLogoAlign.leftTop,
+                logoMargin: NEdgeInsets.fromEdgeInsets(const EdgeInsets.only(left: 16, top: 16)),
                 scrollGesturesEnable: false,
                 zoomGesturesEnable: false,
                 rotationGesturesEnable: false,
