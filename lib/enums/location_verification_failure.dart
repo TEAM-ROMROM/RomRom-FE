@@ -26,7 +26,7 @@ enum LocationVerificationFailure {
   lowAccuracy(title: '위치가 정확하지 않아요', description: '실내라면 창가나 바깥에서\n다시 시도해 주세요.'),
   positionUnavailable(
     title: '현재 위치를 찾지 못했어요',
-    description: '기기의 위치 정확도와 Wi-Fi를 켠 뒤\n다시 시도해 주세요.',
+    description: '창가나 바깥에서 다시 시도해 주세요.\n위치 정확도와 Wi-Fi도 확인해 주세요.',
     settingsDestination: LocationSettingsDestination.locationSettings,
   ),
   addressNotFound(title: '동네를 확인하지 못했어요', description: '네트워크 연결을 확인한 뒤\n다시 시도해 주세요.');
