@@ -52,7 +52,8 @@ class _NotificationHistoryListState extends State<NotificationHistoryList> {
       // 빈 목록 > 다음에 채워지면 첫 화면 행 다시 순차 등장 (탭 전환 시 기존 동작)
       _hasFirstRowsFrameEnded = false;
       _isFirstRowsFrameEndScheduled = false;
-      return SliverToBoxAdapter(child: _buildEmptyState());
+      // 남은 높이 가운데 정렬
+      return SliverFillRemaining(hasScrollBody: false, child: _buildEmptyState());
     }
 
     _scheduleFirstRowsFrameEnd();
