@@ -1,0 +1,4 @@
+description=다음 페이지 손 이어붙이기 금지 (appendUniqueById 사용, offset 페이징은 같은 항목이 다시 옴) (휴리스틱: latest/current/cur 스프레드, _items.addAll) (#995 #1091)
+paths=lib/providers/,lib/screens/
+extensions=.dart
+pattern=\[\s*\.\.\.(?:latest|current|cur)\.\w+,\s*\.\.\.|\b_items\.addAll\(
