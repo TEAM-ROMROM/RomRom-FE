@@ -15,7 +15,7 @@ mixin _RegisterInputFormSubmission on _RegisterInputFormStateFields {
     }
 
     try {
-      debugPrint('물품 $_modeText 시작 - longitude: $_longitude, latitude: $_latitude');
+      debugPrint('물품 $_modeText 시작');
       setState(() {
         _isLoading = true;
       });

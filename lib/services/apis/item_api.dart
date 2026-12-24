@@ -35,13 +35,13 @@ class ItemApi {
     // 위치 정보 추가 (필수값)
     if (request.longitude != null) {
       fields['longitude'] = request.longitude!.toString();
-      debugPrint('longitude 추가됨: ${request.longitude}');
+      debugPrint('longitude 추가됨');
     } else {
       debugPrint('longitude이 null입니다!');
     }
     if (request.latitude != null) {
       fields['latitude'] = request.latitude!.toString();
-      debugPrint('latitude 추가됨: ${request.latitude}');
+      debugPrint('latitude 추가됨');
     } else {
       debugPrint('latitude가 null입니다!');
     }
@@ -173,7 +173,7 @@ class ItemApi {
       isAuthRequired: true,
       onSuccess: (responseData) {
         itemResponse = ItemResponse.fromJson(responseData);
-        debugPrint('물품 상세 조회 성공: ${itemResponse.item?.latitude}, ${itemResponse.item?.longitude}');
+        debugPrint('물품 상세 조회 성공');
       },
     );
 
@@ -194,7 +194,7 @@ class ItemApi {
       isAuthRequired: true,
       onSuccess: (responseData) {
         itemResponse = ItemResponse.fromJson(responseData);
-        debugPrint('memberId 기반 회원 등록 물품 조회 성공: ${itemResponse.item?.latitude}, ${itemResponse.item?.longitude}');
+        debugPrint('memberId 기반 회원 등록 물품 조회 성공');
       },
     );
 
@@ -300,13 +300,13 @@ class ItemApi {
     // 위치 정보 추가 (필수값)
     if (request.longitude != null) {
       fields['longitude'] = request.longitude!.toString();
-      debugPrint('longitude 추가됨: ${request.longitude}');
+      debugPrint('longitude 추가됨');
     } else {
       debugPrint('longitude이 null입니다!');
     }
     if (request.latitude != null) {
       fields['latitude'] = request.latitude!.toString();
-      debugPrint('latitude 추가됨: ${request.latitude}');
+      debugPrint('latitude 추가됨');
     } else {
       debugPrint('latitude가 null입니다!');
     }

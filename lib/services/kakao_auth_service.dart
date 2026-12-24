@@ -25,9 +25,7 @@ class KakaoAuthService {
     try {
       User user = await UserApi.instance.me();
 
-      debugPrint(
-        '사용자 정보 요청 성공: 이메일: ${LogMasking.maskEmail(user.kakaoAccount?.email)}, 닉네임: ${user.kakaoAccount?.profile?.nickname}, 프로필 이미지: (hidden)',
-      );
+      debugPrint('사용자 정보 요청 성공: 이메일: ${LogMasking.maskEmail(user.kakaoAccount?.email)}, 프로필 이미지: (hidden)');
 
       // 사용자 정보 저장
       await UserInfo().saveUserInfo(user.kakaoAccount?.profile?.nickname ?? '', user.kakaoAccount?.email ?? '');

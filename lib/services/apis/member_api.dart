@@ -129,7 +129,7 @@ class MemberApi {
       isAuthRequired: true,
       onSuccess: (responseData) {
         memberResponse = MemberResponse.fromJson(responseData);
-        debugPrint('회원 정보 조회 성공: ${memberResponse.member?.nickname}');
+        debugPrint('회원 정보 조회 성공');
       },
     );
 
@@ -205,7 +205,7 @@ class MemberApi {
       fields: {'nickname': nickname.toString(), 'profileUrl': profileUrl.toString()},
       isAuthRequired: true,
       onSuccess: (_) {
-        debugPrint('회원 프로필 변경 성공: $nickname');
+        debugPrint('회원 프로필 변경 성공');
       },
     );
   }
@@ -222,7 +222,7 @@ class MemberApi {
       isAuthRequired: true,
       onSuccess: (responseData) {
         memberResponse = MemberResponse.fromJson(responseData);
-        debugPrint('타인 프로필 조회 성공: ${memberResponse.member?.nickname}');
+        debugPrint('타인 프로필 조회 성공');
       },
     );
 
