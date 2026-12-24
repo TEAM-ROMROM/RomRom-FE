@@ -57,6 +57,21 @@ bool isLocalOptimisticMessageId(String? id) =>
         id.startsWith(webSocketImageMessageIdPrefix) ||
         id.startsWith(localTradeRequestIdPrefix));
 
+/// 끊긴 동안 쌓인 메시지 조회: 최신 페이지부터, 페이지의 가장 오래된 메시지가 화면에 있는 것일 때까지
+/// (화면에 서버 메시지가 없으면 첫 페이지만, 마지막 페이지에서 멈춤, 도중 실패는 예외 > 다음 재연결에 재시도)
+Future<List<ChatMessage>> fetchMessagesSinceDisplayed({
+  required Set<String> displayedMessageIds,
+  required Future<({List<ChatMessage> messages, bool isLastPage})> Function(int pageNumber) fetchPage,
+}) async {
+  final fetched = <ChatMessage>[];
+  for (var pageNumber = 0; ; pageNumber++) {
+    final page = await fetchPage(pageNumber);
+    fetched.addAll(page.messages);
+    final isConnected = page.messages.isNotEmpty && displayedMessageIds.contains(page.messages.last.chatMessageId);
+    if (displayedMessageIds.isEmpty || isConnected || page.isLastPage || page.messages.isEmpty) return fetched;
+  }
+}
+
 /// 재연결 동기화용 메시지 병합 (순수 함수, 테스트 대상).
 ///
 /// [current]는 화면의 현재 목록(reverse 정렬: index 0 = 최신).

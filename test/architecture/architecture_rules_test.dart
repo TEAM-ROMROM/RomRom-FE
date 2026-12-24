@@ -114,19 +114,26 @@ void main() {
   final ruleFiles = rulesDirectory.listSync().whereType<File>().where((file) => file.path.endsWith('.rule')).toList()
     ..sort((a, b) => a.path.compareTo(b.path));
 
-  for (final ruleFile in ruleFiles) {
-    final rule = parseRule(ruleFile);
-    test('architecture rule: ${rule['id']}', () {
-      expect(rule['pattern'], isNotEmpty, reason: '${rule['id']}.rule: pattern 키가 없다');
+  // 규칙 전부를 테스트 1개로 판정 (테스트 개수 50개 미만 규칙), 실패 메시지에 규칙 id 표시
+  test('architecture rules', () {
+    final failures = <String>[];
+    for (final ruleFile in ruleFiles) {
+      final rule = parseRule(ruleFile);
+      final id = rule['id'];
+      if ((rule['pattern'] as String).isEmpty) {
+        failures.add('$id.rule: pattern 키가 없다');
+        continue;
+      }
       final violating = findViolatingFiles(repositoryRoot, rule).toSet();
-      final allowed = readAllowEntries(File('${rulesDirectory.path}/${rule['id']}.allow')).toSet();
+      final allowed = readAllowEntries(File('${rulesDirectory.path}/$id.allow')).toSet();
 
       // 새 위반 (동결 목록에 없는 파일) > 코드를 고친다
       final newViolations = violating.difference(allowed).toList()..sort();
-      expect(newViolations, isEmpty, reason: '[${rule['id']}] 새 위반: $newViolations');
+      if (newViolations.isNotEmpty) failures.add('[$id] 새 위반: $newViolations');
       // 고쳐진 항목 > 동결 목록에서 지운다 (목록이 느슨해지지 않게)
       final fixedEntries = allowed.difference(violating).toList()..sort();
-      expect(fixedEntries, isEmpty, reason: '[${rule['id']}] 고쳐졌으니 ${rule['id']}.allow 에서 지운다: $fixedEntries');
-    });
-  }
+      if (fixedEntries.isNotEmpty) failures.add('[$id] 고쳐졌으니 $id.allow 에서 지운다: $fixedEntries');
+    }
+    expect(failures, isEmpty, reason: failures.join('\n'));
+  });
 }

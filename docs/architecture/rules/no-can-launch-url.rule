@@ -1,0 +1,4 @@
+description=canLaunchUrl 선검사 금지 (Android queries·iOS LSApplicationQueriesSchemes 선언이 없으면 설치돼 있어도 false > launchUrl 결과로 판단) (#1098)
+paths=lib/
+extensions=.dart
+pattern=\bcanLaunchUrl(?:String)?\(

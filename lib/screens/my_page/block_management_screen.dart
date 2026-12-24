@@ -95,16 +95,7 @@ class _BlockManagementScreenState extends ConsumerState<BlockManagementScreen> {
 
   /// 빈 상태 위젯
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.block_outlined, size: 48.sp, color: AppColors.opacity60White),
-          SizedBox(height: 16.h),
-          Text('차단한 사용자가 없습니다', style: CustomTextStyles.p1.copyWith(color: AppColors.opacity60White)),
-        ],
-      ),
-    );
+    return const EmptyStateView(icon: Icons.block_outlined, centerText: '차단한 사용자가 없어요');
   }
 
   /// 차단된 회원 목록 위젯

@@ -8,7 +8,9 @@ import 'package:romrom_fe/exceptions/account_suspended_exception.dart';
 import 'package:romrom_fe/exceptions/email_already_registered_exception.dart';
 import 'package:romrom_fe/models/user_info.dart';
 import 'package:romrom_fe/services/apis/rom_auth_api.dart';
+import 'package:romrom_fe/services/login_attempt_gate.dart';
 import 'package:romrom_fe/services/login_platform_manager.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 
 /// 구글 로그인 서비스 class
 class GoogleAuthService {
@@ -22,9 +24,7 @@ class GoogleAuthService {
 
   Future<void> getGoogleUserInfo(GoogleSignInAccount googleUser) async {
     try {
-      debugPrint(
-        '사용자 정보 요청 성공: 닉네임: ${googleUser.displayName}, 이메일: ${googleUser.email}, 프로필 이미지: ${googleUser.photoUrl}',
-      );
+      debugPrint('사용자 정보 요청 성공: 이메일: ${LogMasking.maskEmail(googleUser.email)}, 프로필 이미지: (hidden)');
 
       // 사용자 정보 저장
       await UserInfo().saveUserInfo('${googleUser.displayName}', googleUser.email);
@@ -36,7 +36,7 @@ class GoogleAuthService {
   }
 
   /// 구글 로그인
-  Future<bool> logInWithGoogle() async {
+  Future<bool> logInWithGoogle({required LoginAttempt attempt}) async {
     try {
       // 구글로 로그인 진행
       final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
@@ -49,6 +49,8 @@ class GoogleAuthService {
           await googleUser.authorizationClient.authorizeScopes(['email', 'profile']);
       final String accessToken = authorization.accessToken;
 
+      if (!attempt.claim()) return false; // 다른 시도가 처리 중
+
       debugPrint('구글로 로그인 성공');
 
       // OAuthCredential 생성
@@ -60,7 +62,7 @@ class GoogleAuthService {
       // firebase Auth에 객체 저장
       final UserCredential credential = await FirebaseAuth.instance.signInWithCredential(googleCredential);
       if (credential.user != null) {
-        debugPrint('Firebase 로그인 성공: ${credential.user}');
+        debugPrint('Firebase 로그인 성공: uid=${LogMasking.maskUid(credential.user?.uid)}');
       }
 
       // Firebase ID 토큰 취득
@@ -77,7 +79,7 @@ class GoogleAuthService {
       rethrow;
     } on FirebaseAuthException catch (e) {
       if (e.code == 'account-exists-with-different-credential' && e.email != null) {
-        debugPrint('Firebase 이메일 중복 감지: ${e.email}');
+        debugPrint('Firebase 이메일 중복 감지: ${LogMasking.maskEmail(e.email)}');
         throw EmailAlreadyRegisteredException(registeredSocialPlatform: '');
       }
       debugPrint('구글로 로그인 실패: $e');

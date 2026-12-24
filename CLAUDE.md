@@ -85,6 +85,7 @@ Future<void> _onToggle(NotificationType type) async {
 - `lib/models/app_theme.dart` - 텍스트 스타일 정의
 - `lib/models/app_colors.dart` - 색상 상수 정의
 - `lib/widgets/common/common_modal.dart` - 공통 모달 위젯
+- `docs/architecture/rules/` - 코드 규칙(`.rule`)과 동결 목록(`.allow`, 줄 추가 금지). `flutter test test/architecture` 로 판정 (CI 에서는 돌지 않음)
 
 ## 표준 작업 Flow (AgenticFlow)
 

@@ -126,17 +126,24 @@ mixin _ChatRoomMessageActions on _ChatRoomScreenStateFields, _ChatRoomScrollToBo
     }
   }
 
-  /// 약속 잡기: 시트(일시·장소, 지도 위치 선택) > 제안 API > 생성 메시지 목록 반영 (소켓 에코는 ID 중복으로 무시)
+  /// 약속 잡기: 시트(일시·장소, 지도 위치 선택) > 제안 API (실패 > 시트와 입력 유지)
   Future<void> _onProposeAppointment() async {
     if (_isInputDisabled || _isProposingAppointment) return;
-    FocusScope.of(context).unfocus();
-    final proposal = await showChatAppointmentProposalSheet(
-      context: context,
-      onPickLocation: () => context.navigateTo<LocationAddress>(screen: const ChatLocationPickerScreen()),
-    );
-    if (proposal == null || !mounted) return;
-
     _isProposingAppointment = true;
+    FocusScope.of(context).unfocus();
+    try {
+      await showChatAppointmentProposalSheet(
+        context: context,
+        onPickLocation: () => context.navigateTo<LocationAddress>(screen: const ChatLocationPickerScreen()),
+        onSubmit: _sendAppointmentProposal,
+      );
+    } finally {
+      _isProposingAppointment = false;
+    }
+  }
+
+  /// 제안 전송 > 생성 메시지 목록 반영 (소켓 에코는 ID 중복으로 무시), 반환: 성공 여부
+  Future<bool> _sendAppointmentProposal(ChatAppointmentProposal proposal) async {
     try {
       final proposedMessage = await _chatRepository.proposeAppointment(
         chatRoomId: widget.chatRoomId,
@@ -145,13 +152,14 @@ mixin _ChatRoomMessageActions on _ChatRoomScreenStateFields, _ChatRoomScrollToBo
         latitude: proposal.latitude,
         longitude: proposal.longitude,
       );
-      if (!mounted || proposedMessage == null) return;
-      setState(() => _handleIncomingMessage(proposedMessage));
-      _scrollToBottom();
+      if (mounted && proposedMessage != null) {
+        setState(() => _handleIncomingMessage(proposedMessage));
+        _scrollToBottom();
+      }
+      return true;
     } catch (error) {
       if (mounted) _showErrorSnackBar(error);
-    } finally {
-      _isProposingAppointment = false;
+      return false;
     }
   }
 }

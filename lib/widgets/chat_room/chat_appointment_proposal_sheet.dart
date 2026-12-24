@@ -18,16 +18,18 @@ const int _appointmentMinuteInterval = 10;
 // 날짜·시간 휠 높이 (고정 px, iPad에서 시트가 화면을 넘지 않게)
 const double _dateTimePickerHeight = 180;
 
-/// 약속 잡기 시트 (닫기 > null), [onPickLocation]: 지도 위치 선택 화면 (권한은 그 화면 진입 때 요청)
-Future<ChatAppointmentProposal?> showChatAppointmentProposalSheet({
+/// 약속 잡기 시트, [onPickLocation]: 지도 위치 선택 화면 (권한은 그 화면 진입 때 요청)
+/// [onSubmit]: 전송, true 면 시트 닫음 (false > 입력 유지, 안내는 호출부)
+Future<void> showChatAppointmentProposalSheet({
   required BuildContext context,
   required Future<LocationAddress?> Function() onPickLocation,
+  required Future<bool> Function(ChatAppointmentProposal proposal) onSubmit,
 }) {
-  return showModalBottomSheet<ChatAppointmentProposal>(
+  return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.transparent,
-    builder: (sheetContext) => _ChatAppointmentProposalSheet(onPickLocation: onPickLocation),
+    builder: (sheetContext) => _ChatAppointmentProposalSheet(onPickLocation: onPickLocation, onSubmit: onSubmit),
   );
 }
 
@@ -41,7 +43,9 @@ DateTime _initialAppointmentAt(DateTime now) {
 class _ChatAppointmentProposalSheet extends StatefulWidget {
   final Future<LocationAddress?> Function() onPickLocation;
 
-  const _ChatAppointmentProposalSheet({required this.onPickLocation});
+  final Future<bool> Function(ChatAppointmentProposal proposal) onSubmit;
+
+  const _ChatAppointmentProposalSheet({required this.onPickLocation, required this.onSubmit});
 
   @override
   State<_ChatAppointmentProposalSheet> createState() => _ChatAppointmentProposalSheetState();
@@ -54,6 +58,8 @@ class _ChatAppointmentProposalSheetState extends State<_ChatAppointmentProposalS
   LocationAddress? _pickedLocation;
   // 위치 선택 화면 중복 진입 방지
   bool _isPickingLocation = false;
+  // 전송 중 연타 차단
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -67,11 +73,13 @@ class _ChatAppointmentProposalSheetState extends State<_ChatAppointmentProposalS
     super.dispose();
   }
 
-  bool get _canSubmit => isAppointmentProposalValid(
-    appointmentAt: _appointmentAt,
-    placeName: _placeNameController.text,
-    now: DateTime.now(),
-  );
+  bool get _canSubmit =>
+      !_isSubmitting &&
+      isAppointmentProposalValid(
+        appointmentAt: _appointmentAt,
+        placeName: _placeNameController.text,
+        now: DateTime.now(),
+      );
 
   /// 지도 위치 선택 > 좌표 보관, 장소 이름이 비어 있으면 동 이름으로 채움
   Future<void> _onPickLocationPressed() async {
@@ -87,9 +95,10 @@ class _ChatAppointmentProposalSheetState extends State<_ChatAppointmentProposalS
     }
   }
 
-  void _onSubmitPressed() {
+  Future<void> _onSubmitPressed() async {
     if (!_canSubmit) return;
-    Navigator.of(context).pop(
+    setState(() => _isSubmitting = true);
+    final isSent = await widget.onSubmit(
       ChatAppointmentProposal(
         appointmentAt: _appointmentAt,
         placeName: _placeNameController.text.trim(),
@@ -97,6 +106,12 @@ class _ChatAppointmentProposalSheetState extends State<_ChatAppointmentProposalS
         longitude: _pickedLocation?.longitude,
       ),
     );
+    if (!mounted) return;
+    if (isSent) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -150,6 +165,7 @@ class _ChatAppointmentProposalSheetState extends State<_ChatAppointmentProposalS
       child: CupertinoDatePicker(
         initialDateTime: _appointmentAt,
         minimumDate: DateTime(now.year, now.month, now.day),
+        maximumDate: latestAppointmentAt(now),
         minuteInterval: _appointmentMinuteInterval,
         use24hFormat: false,
         onDateTimeChanged: (selectedDateTime) => setState(() => _appointmentAt = selectedDateTime),

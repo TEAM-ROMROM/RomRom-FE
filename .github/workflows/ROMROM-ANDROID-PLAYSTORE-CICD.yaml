@@ -30,10 +30,9 @@ env:
   #   store_submit  : production completed 승급 (Google 심사 자동 등록) — 기존 기본 동작
   DEPLOY_MODE: ${{ github.event.inputs.deploy_mode || vars.ANDROID_DEPLOY_MODE || 'store_submit' }}
   # Play '출시 노트' 고정 문구 (store_prepare·store_submit에서만, store_only·빈 값이면 CHANGELOG 해당 버전)
-  # 심사 제출물이라 매번 같은 일반 문구 사용. Firebase 테스터 노트는 CHANGELOG 그대로
+  # 비우면 CHANGELOG 의 사용자용 줄(export --store). Firebase 테스터 노트는 CHANGELOG 그대로
   # iOS(ROMROM-IOS-TESTFLIGHT.yaml) 같은 이름 설정과 함께 바꾼다
-  # 출시마다 이 문구를 갱신 (#1035, 1.10.156: 홈 피드 갱신·카카오 로그인 전환)
-  STORE_WHATS_NEW_OVERRIDE: "새 버전이 스토어에 없는데도 업데이트 안내가 뜨던 문제를 고쳤습니다."
+  STORE_WHATS_NEW_OVERRIDE: ""
 
 jobs:
   prepare-build:
@@ -60,6 +59,7 @@ jobs:
       - name: Create .env file
         run: |
           echo "${{ secrets.ENV_FILE }}" > .env
+          python3 .github/scripts/filter_app_env.py .env
           echo ".env file created"
 
       - name: Set up Flutter
@@ -123,7 +123,7 @@ jobs:
             python3 ./.github/scripts/changelog_manager.py generate-md
 
             # changelog_manager.py export로 릴리즈 노트 추출
-            python3 ./.github/scripts/changelog_manager.py export --version $VERSION --output final_release_notes.txt
+            python3 ./.github/scripts/changelog_manager.py export --version $VERSION --output final_release_notes.txt --store --platform play
 
             if [ -s final_release_notes.txt ]; then
               echo "✅ 릴리즈 노트 추출 성공!"
@@ -135,12 +135,12 @@ jobs:
             else
               echo "❌ 릴리즈 노트 추출 실패"
               echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
-              echo "v$VERSION 업데이트" > final_release_notes.txt
+              echo "버그를 수정하고 안정성을 개선했습니다." > final_release_notes.txt
             fi
           else
             echo "⚠️ CHANGELOG.json 파일이 없습니다. 기본 릴리즈 노트를 사용합니다."
             echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
-            echo "v$VERSION 업데이트" > final_release_notes.txt
+            echo "버그를 수정하고 안정성을 개선했습니다." > final_release_notes.txt
           fi
 
       # 릴리즈 노트를 아티팩트로 업로드
@@ -189,6 +189,7 @@ jobs:
       - name: Create .env file
         run: |
           echo "${{ secrets.ENV_FILE }}" > .env
+          python3 .github/scripts/filter_app_env.py .env
           echo "✅ .env 파일 생성됨 (크기: $(wc -c < .env) bytes)"
 
           # 프로덕션 빌드 방어: TEST_BUILD flag 강제 제거 (secrets.ENV_FILE 오염 대비)
@@ -201,6 +202,16 @@ jobs:
           else
             echo "✅ 프로덕션 빌드: TEST_BUILD flag 없음 (정상)"
           fi
+
+      # 공개 값은 .github/config/public.env 가 원본 (Secret 과 다르면 실패)
+      - name: Merge public app settings
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" merge ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+
+      # 열리지 않는 서버 주소로는 스토어 빌드를 시작하지 않음
+      - name: Check app addresses
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-urls ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
 
       # Release Keystore 설정
       - name: Setup Release Keystore
@@ -488,6 +499,12 @@ jobs:
           echo "📱 파일 크기: $(du -h "$AAB_FILE" | cut -f1)"
           echo "=========================================="
 
+      # 앱 안의 주소와 이번 릴리스 이슈의 커밋 확인 (제출 전)
+      - name: Check the built app before submission
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" verify-artifact "build/app/outputs/bundle/release/app-release.aab" ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-issues --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+
       # AAB 파일을 아티팩트로 업로드
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
@@ -649,7 +666,7 @@ jobs:
             cp final_release_notes.txt "$CHANGELOG_DIR/${VERSION_CODE}.txt"
             echo "✅ Changelog 준비 완료 (버전 코드: $VERSION_CODE)"
           else
-            echo "v$VERSION_NAME 업데이트" > "$CHANGELOG_DIR/${VERSION_CODE}.txt"
+            echo "버그를 수정하고 안정성을 개선했습니다." > "$CHANGELOG_DIR/${VERSION_CODE}.txt"
             echo "⚠️ 기본 Changelog 생성 (버전 코드: $VERSION_CODE)"
           fi
           

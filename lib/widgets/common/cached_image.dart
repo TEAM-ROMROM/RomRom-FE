@@ -19,6 +19,8 @@ class CachedImage extends StatelessWidget {
   final BorderRadius? borderRadius;
   // 인증 헤더 등 요청 헤더 (캐시 키는 URL 기준)
   final Map<String, String>? httpHeaders;
+  // 내려받기 실패 알림 (재시도 판단용)
+  final ValueChanged<Object>? onLoadError;
   // 확대 보기(핀치 줌) 화면이면 true > 원본 해상도 디코딩
   final bool shouldDecodeAtFullResolution;
 
@@ -32,6 +34,7 @@ class CachedImage extends StatelessWidget {
     this.errorWidget,
     this.borderRadius,
     this.httpHeaders,
+    this.onLoadError,
     this.shouldDecodeAtFullResolution = false,
   });
 
@@ -88,6 +91,7 @@ class CachedImage extends StatelessWidget {
       memCacheWidth: decodeSize.width,
       memCacheHeight: decodeSize.height,
       placeholder: (context, url) => placeholder ?? _buildDefaultPlaceholder(context),
+      errorListener: onLoadError,
       errorWidget: (context, url, error) => errorWidget ?? _buildDefaultError(),
     );
   }

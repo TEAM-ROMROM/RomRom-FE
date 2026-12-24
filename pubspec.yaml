@@ -1,7 +1,7 @@
 name: romrom_fe
 description: "ROMROM-FE"
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
-version: 1.10.181+434
+version: 1.10.196+449
 environment:
   sdk: ">=3.9.0 <4.0.0"
 dependencies:
@@ -12,7 +12,6 @@ dependencies:
   animations: ^2.0.0
   crypto: ^3.0.6
   cupertino_icons: ^1.0.6
-  dart_jsonwebtoken: ^2.8.0
   device_info_plus: ^10.0.0
   package_info_plus: ^8.0.0
   firebase_auth: ^6.1.4

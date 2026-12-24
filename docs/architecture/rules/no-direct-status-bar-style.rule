@@ -1,0 +1,5 @@
+description=상태바 스타일 직접 생성 금지 (AppTheme.darkScreenOverlayStyle 사용) (#1047)
+paths=lib/
+extensions=.dart
+exclude=lib/models/app_theme.dart
+pattern=\bSystemUiOverlayStyle(?:\(|\.(?:light|dark)\b)

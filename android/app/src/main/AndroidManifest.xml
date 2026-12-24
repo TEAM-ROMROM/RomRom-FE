@@ -39,7 +39,7 @@
         android:maxSdkVersion="29"/>
 
     <application
-        android:label="롬롬"
+        android:label="${APP_LABEL}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
@@ -111,7 +111,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <!-- 카카오 로그인 Redirect URI -->
-                <data android:scheme="kakao${KAKAO_NATIVE_APP_KEY}" android:host="oauth"/>
+                <data android:scheme="${KAKAO_CALLBACK_SCHEME}" android:host="oauth"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
@@ -145,6 +145,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- 문의 메일 작성 (Android 11+ 패키지 가시성, #1098) -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="mailto"/>
         </intent>
     </queries>
 </manifest>

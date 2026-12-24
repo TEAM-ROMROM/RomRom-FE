@@ -70,9 +70,15 @@ List<ChatMessage>? replaceMessageById({required List<ChatMessage> messages, requ
   return [...messages]..[index] = mergedMessage;
 }
 
-/// 약속 제안 입력 검증 (장소 1~50자, 약속 시각이 지금 이후)
+// 약속 제안 가능 기간 (서버 MAXIMUM_DAYS_AHEAD 와 같게)
+const int appointmentMaximumDaysAhead = 90;
+
+/// 고를 수 있는 가장 늦은 약속 시각
+DateTime latestAppointmentAt(DateTime now) => now.add(const Duration(days: appointmentMaximumDaysAhead));
+
+/// 약속 제안 입력 검증 (장소 1~50자, 약속 시각이 지금 이후 90일 이내)
 bool isAppointmentProposalValid({required DateTime appointmentAt, required String placeName, required DateTime now}) {
   final trimmedPlaceName = placeName.trim();
   if (trimmedPlaceName.isEmpty || trimmedPlaceName.length > appointmentPlaceNameMaximumLength) return false;
-  return appointmentAt.isAfter(now);
+  return appointmentAt.isAfter(now) && !appointmentAt.isAfter(latestAppointmentAt(now));
 }

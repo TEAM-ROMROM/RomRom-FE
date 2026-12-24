@@ -7,9 +7,6 @@ class AppUrls {
   // 이미 공유된 옛 주소 링크도 앱에서 열림 (AndroidManifest·entitlements 와 함께 변경)
   static const String legacyItemShareHost = "romrom-c4008.web.app";
   static const String imageBaseUrl = "https://suh-project.synology.me"; // 이미지 서버 주소
-  static const String naverReverseGeoCodeApiUrl =
-      "https://maps.apigw.ntruss.com/map-reversegeocode/v2/gc"; // 네이버 주소 API
-  static const String naverStaticMapApiUrl = 'https://maps.apigw.ntruss.com/map-static/v2/raster';
 
   // 채팅 웹소켓 경로 (서버 STOMP 엔드포인트)
   static const String chatWebSocketPath = '/chat';

@@ -44,6 +44,14 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+// 시험 빌드 구분값: flutter build apk -P testBuildSuffix=dev123 (#1123)
+// 지정 시: 별도 앱 id·앱 이름, 카카오 콜백 미수신 (스토어 앱 로그인과 겹치지 않음)
+def testBuildSuffix = project.findProperty('testBuildSuffix')?.toString()?.trim()
+// 앱 id 조각이면서 URL scheme 에도 쓰이므로 소문자·숫자만 허용
+if (testBuildSuffix && !(testBuildSuffix ==~ /[a-z][a-z0-9]*/)) {
+    throw new GradleException("testBuildSuffix must match [a-z][a-z0-9]*: ${testBuildSuffix}")
+}
+
 android {
     namespace "com.alom.romrom"
     compileSdk flutter.compileSdkVersion
@@ -77,9 +85,13 @@ android {
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
+        if (testBuildSuffix) {
+            applicationIdSuffix ".${testBuildSuffix}"
+        }
         manifestPlaceholders += [
+            APP_LABEL          : testBuildSuffix ? "롬롬 ${testBuildSuffix}" : "롬롬",
             NMF_CLIENT_ID      : dotenv['NMF_CLIENT_ID'] ?: "",
-            KAKAO_NATIVE_APP_KEY : dotenv['KAKAO_NATIVE_APP_KEY'] ?: "",
+            KAKAO_CALLBACK_SCHEME : testBuildSuffix ? "romromtest${testBuildSuffix}" : "kakao${dotenv['KAKAO_NATIVE_APP_KEY'] ?: ''}",
             GAD_APPLICATION_IDENTIFIER : dotenv['GAD_APPLICATION_IDENTIFIER'] ?: ""
         ]
         multiDexEnabled true
@@ -101,6 +113,28 @@ android {
 
 flutter {
     source '../..'
+}
+
+// 시험 빌드: google-services 플러그인이 앱 id 가 같은 client 를 요구 > build 폴더의 사본 사용 (원본 미수정)
+if (testBuildSuffix) {
+    def googleServices = new groovy.json.JsonSlurper().parse(file('google-services.json'))
+    // 접미사는 applicationId 에 포함되지 않으므로 원본 앱 id 로 찾음
+    def client = googleServices.client.find {
+        it.client_info.android_client_info.package_name == android.defaultConfig.applicationId
+    }
+    client.client_info.android_client_info.package_name = "${android.defaultConfig.applicationId}.${testBuildSuffix}".toString()
+    googleServices.client = [client]
+
+    def testGoogleServicesFile = layout.buildDirectory.file('testBuild/google-services.json').get().asFile
+    testGoogleServicesFile.parentFile.mkdirs()
+    testGoogleServicesFile.text = groovy.json.JsonOutput.toJson(googleServices)
+
+    // 플러그인의 태스크 설정 뒤에 덮어써야 하므로 평가 완료 시점에 연결
+    gradle.projectsEvaluated {
+        tasks.withType(com.google.gms.googleservices.GoogleServicesTask).configureEach {
+            googleServicesJsonFiles.set([testGoogleServicesFile])
+        }
+    }
 }
 
 // 16KB 페이지 기기 대응 (#953): DataStore 1.2.x의 libdatastore_shared_counter.so가 NDK r20 빌드 > Play 경고

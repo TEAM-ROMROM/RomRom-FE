@@ -189,6 +189,15 @@ class RomAuthApi {
     }
   }
 
+  /// POST : `/api/auth/apple/revoke` Apple 계정 연결 해제 (서버가 처리)
+  Future<void> revokeAppleToken({required String authorizationCode}) async {
+    await ApiClient.sendMultipartRequest(
+      url: '${AppUrls.baseUrl}/api/auth/apple/revoke',
+      fields: {'authorizationCode': authorizationCode},
+      onSuccess: (_) {},
+    );
+  }
+
   /// POST : `/api/auth/kakao/firebase-token` 카카오 accessToken으로 Firebase Custom Token 발급
   ///
   /// [email]은 기존 카카오 회원 마이그레이션 fallback 식별자로 nullable

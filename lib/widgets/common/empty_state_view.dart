@@ -1,3 +1,4 @@
+import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:romrom_fe/widgets/common/app_fade_slide_in.dart';
@@ -64,7 +65,7 @@ class EmptyStateView extends StatelessWidget {
 
               // 중앙 텍스트
               Text(
-                centerText,
+                centerText.noBreak,
                 style: CustomTextStyles.h3.copyWith(fontWeight: FontWeight.w600, color: AppColors.textColorWhite),
                 textAlign: TextAlign.center,
               ),
@@ -73,7 +74,7 @@ class EmptyStateView extends StatelessWidget {
               if (descriptionText != null) ...[
                 SizedBox(height: 12.h),
                 Text(
-                  descriptionText!,
+                  descriptionText!.noBreak,
                   style: CustomTextStyles.p2.copyWith(
                     fontWeight: FontWeight.w400,
                     color: AppColors.opacity60White,

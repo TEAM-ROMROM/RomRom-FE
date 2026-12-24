@@ -15,33 +15,47 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     if (_isResyncing || !mounted) return;
     _isResyncing = true;
     try {
-      final response = await _chatRepository.getChatMessages(
-        chatRoomId: widget.chatRoomId,
-        pageNumber: 0,
-        pageSize: chatMessagePageSize,
+      // 화면에 이미 있는 서버 메시지 (서버 확인 전 로컬 메시지 제외)
+      final displayedMessageIds = {
+        for (final message in _messages)
+          if (message.chatMessageId != null && !isLocalOptimisticMessageId(message.chatMessageId))
+            message.chatMessageId!,
+      };
+      ChatActionRecommendation? latestRecommendation;
+      // 놓친 메시지가 한 페이지를 넘어도 빈틈 없이 조회
+      final serverMessages = await fetchMessagesSinceDisplayed(
+        displayedMessageIds: displayedMessageIds,
+        fetchPage: (pageNumber) async {
+          final response = await _chatRepository.getChatMessages(
+            chatRoomId: widget.chatRoomId,
+            pageNumber: pageNumber,
+            pageSize: chatMessagePageSize,
+          );
+          if (pageNumber == 0) latestRecommendation = response.latestRecommendation;
+          return (
+            messages: response.messages?.content ?? const <ChatMessage>[],
+            isLastPage: response.messages?.last ?? true,
+          );
+        },
       );
       if (!mounted) return;
-      final serverMessages = response.messages?.content ?? [];
       // 끊김 중 실패로 표시됐지만 실제로는 전달된 메시지 (서버 버전만 남김, 이미 표시된 서버 메시지는 후보 제외)
       final confirmedLocalIds = findPendingLocalIdsConfirmedByServer(
         pendingLocalMessages: _pendingLocalMessages,
         serverMessages: serverMessages,
         myMemberId: _myMemberId,
-        displayedMessageIds: {
-          for (final message in _messages)
-            if (message.chatMessageId != null) message.chatMessageId!,
-        },
+        displayedMessageIds: displayedMessageIds,
       );
       setState(() {
         confirmedLocalIds.forEach(_forgetLocalMessage);
         // 주소 보완 대기 이미지 먼저 교체 (ID 없이 온 대기 메시지 + 서버 원본 중복 표시 방지)
         _replaceWebSocketImagePlaceholders(serverMessages);
         _messages = mergeServerMessages(current: _messages, serverMessages: serverMessages);
+        // 채운 페이지만큼 이전 메시지 조회 위치 이동
+        _nextOlderMessagePageNumber = max(_nextOlderMessagePageNumber, serverMessages.length ~/ chatMessagePageSize);
       });
       // 단절 구간에 놓친 AI 추천 교정 (닫은 추천은 provider가 재노출 차단)
-      ref
-          .read(chatRecommendationProvider.notifier)
-          .applyServerRecommendation(widget.chatRoomId, response.latestRecommendation);
+      ref.read(chatRecommendationProvider.notifier).applyServerRecommendation(widget.chatRoomId, latestRecommendation);
       debugPrint('[ChatRoom] 🔁 재연결 동기화 완료: 서버 ${serverMessages.length}건 병합');
     } catch (e) {
       // 백그라운드 동기화이므로 사용자에게 노출하지 않음. 다음 재연결 때 재시도.
