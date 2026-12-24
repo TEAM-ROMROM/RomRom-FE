@@ -8,6 +8,7 @@ import 'package:romrom_fe/exceptions/account_suspended_exception.dart';
 import 'package:romrom_fe/exceptions/email_already_registered_exception.dart';
 import 'package:romrom_fe/models/user_info.dart';
 import 'package:romrom_fe/services/apis/rom_auth_api.dart';
+import 'package:romrom_fe/services/login_attempt_gate.dart';
 import 'package:romrom_fe/services/login_platform_manager.dart';
 
 /// 구글 로그인 서비스 class
@@ -36,7 +37,7 @@ class GoogleAuthService {
   }
 
   /// 구글 로그인
-  Future<bool> logInWithGoogle() async {
+  Future<bool> logInWithGoogle({required LoginAttempt attempt}) async {
     try {
       // 구글로 로그인 진행
       final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
@@ -48,6 +49,8 @@ class GoogleAuthService {
           await googleUser.authorizationClient.authorizationForScopes(['email', 'profile']) ??
           await googleUser.authorizationClient.authorizeScopes(['email', 'profile']);
       final String accessToken = authorization.accessToken;
+
+      if (!attempt.claim()) return false; // 다른 시도가 처리 중
 
       debugPrint('구글로 로그인 성공');
 

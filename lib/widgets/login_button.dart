@@ -20,6 +20,7 @@ import 'package:romrom_fe/services/api_client.dart';
 import 'package:romrom_fe/services/apple_auth_service.dart';
 import 'package:romrom_fe/services/google_auth_service.dart';
 import 'package:romrom_fe/services/kakao_auth_service.dart';
+import 'package:romrom_fe/services/login_attempt_gate.dart';
 import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:romrom_fe/utils/deep_link_router.dart';
 import 'package:romrom_fe/utils/user_session_lifecycle.dart';
@@ -43,46 +44,70 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
   final KakaoAuthService kakaoAuthService = KakaoAuthService();
   final GoogleAuthService googleAuthService = GoogleAuthService();
   final AppleAuthService appleAuthService = AppleAuthService();
-  bool _isLoading = false;
 
-  Future<void> handleLogin(BuildContext context) async {
-    if (_isLoading) return; // 이미 로그인 중이면 무시
-    // 첫 await 전 캡처 (로그인 중 화면 종료 대비)
-    final authRepository = ref.read(authRepositoryProvider);
-    ApiClient.resetSuspendedFlag(); // 재로그인 시 제재 플래그 리셋
-    setState(() => _isLoading = true);
+  // 버튼 3개 공용 (한 버튼의 늦은 결과와 다른 버튼의 새 시도가 겹치지 않게)
+  static final LoginAttemptGate _attemptGate = LoginAttemptGate();
+  static DialogRoute<void>? _loadingRoute;
 
-    // 로딩 오버레이 표시
-    showDialog(
+  /// 전체화면 로딩 잠금 (이미 떠 있으면 유지)
+  void _showLoading() {
+    if (!mounted || (_loadingRoute?.isActive ?? false)) return;
+    final route = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
       barrierColor: AppColors.opacity50Black,
-      builder: (_) => const PopScope(
-        canPop: false,
-        // 로그인 처리 중 전체화면 오버레이 스피너
-        child: Center(child: CommonLoadingIndicator()),
-      ),
+      builder: (_) => const PopScope(canPop: false, child: Center(child: CommonLoadingIndicator())),
     );
+    _loadingRoute = route;
+    Navigator.of(context, rootNavigator: true).push(route);
+  }
+
+  /// 로딩 잠금만 제거 (위에 다른 화면이 있어도 그 화면은 유지)
+  void _hideLoading() {
+    final route = _loadingRoute;
+    _loadingRoute = null;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+  }
+
+  /// 이 시도의 결과를 반영할 때만 로딩을 닫고 true
+  bool _hideLoadingFor(LoginAttempt attempt) {
+    if (!_attemptGate.shouldHandle(attempt)) return false;
+    _hideLoading();
+    return true;
+  }
+
+  Future<void> handleLogin(BuildContext context) async {
+    final attempt = _attemptGate.start();
+    if (attempt == null) return; // 이미 로그인 중이면 무시
+    // 첫 await 전 캡처 (로그인 중 화면 종료 대비)
+    final authRepository = ref.read(authRepositoryProvider);
+    ApiClient.resetSuspendedFlag(); // 재로그인 시 제재 플래그 리셋
+    _attemptGate.onClaimed = _showLoading; // 늦게 온 결과도 후처리 동안 잠금
+    _showLoading();
+
+    // 결과 없이 앱으로 돌아오면 잠금 해제 (시도는 살아 있어 늦은 성공은 처리)
+    final returnWatcher = LoginReturnWatcher(
+      onReturnedWithoutResult: () {
+        if (_attemptGate.release(attempt)) _hideLoading();
+      },
+    );
+    var isSuccess = false;
 
     try {
-      bool isSuccess = false;
-
       switch (widget.platform) {
         case LoginPlatforms.kakao:
-          isSuccess = await kakaoAuthService.loginWithKakao(context);
+          isSuccess = await kakaoAuthService.loginWithKakao(context, attempt: attempt);
           break;
         case LoginPlatforms.apple:
-          isSuccess = await appleAuthService.logInWithApple();
+          isSuccess = await appleAuthService.logInWithApple(attempt: attempt);
           break;
         case LoginPlatforms.google:
-          isSuccess = await googleAuthService.logInWithGoogle();
+          isSuccess = await googleAuthService.logInWithGoogle(attempt: attempt);
           break;
       }
 
-      if (!mounted) return; // 로그인 완료 후 context가 유효한지 체크
-
-      // 로딩 오버레이 닫기
-      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      // 밀려난 시도 제외, 로딩 닫기 (화면이 사라진 경우 포함: 로딩 창은 루트에 남음)
+      if (!_hideLoadingFor(attempt) || !mounted) return;
 
       if (isSuccess) {
         var userInfo = UserInfo();
@@ -121,7 +146,7 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
       }
     } on AccountSuspendedException catch (e) {
       // 정지된 계정: 로딩 닫고 제재 안내 화면으로 이동
-      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      if (!_hideLoadingFor(attempt)) return;
       if (context.mounted) {
         context.navigateTo(
           screen: AccountSuspendedScreen(suspendReason: e.suspendReason, suspendedUntil: e.suspendedUntil),
@@ -130,7 +155,7 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
       }
     } on EmailAlreadyRegisteredException catch (e) {
       // 이메일 중복 가입: 로딩 닫고 기존 가입 플랫폼 안내 모달 표시
-      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      if (!_hideLoadingFor(attempt)) return;
       if (context.mounted) {
         await CommonModal.error(
           context: context,
@@ -140,12 +165,13 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
       }
     } catch (e) {
       debugPrint("로그인 처리 중 오류: $e");
-      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      if (!_hideLoadingFor(attempt)) return;
       if (context.mounted) {
         CommonSnackBar.show(context: context, message: '로그인에 실패했습니다. 다시 시도해 주세요.', type: SnackBarType.error);
       }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      returnWatcher.dispose();
+      _attemptGate.finish(attempt, isSuccess: isSuccess);
     }
   }
 
@@ -154,11 +180,9 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
     return AppPressable(
       scaleDown: AppPressable.scaleButton,
       enableRipple: false,
-      onTap: _isLoading
-          ? null
-          : () async {
-              await handleLogin(context);
-            },
+      onTap: () async {
+        await handleLogin(context);
+      },
       child: Material(
         color: widget.platform.backgroundColor,
         borderRadius: BorderRadius.circular(10.r),
