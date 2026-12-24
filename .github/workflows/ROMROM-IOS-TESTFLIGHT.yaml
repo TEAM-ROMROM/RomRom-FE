@@ -184,33 +184,27 @@ jobs:
       # CHANGELOG.json에서 릴리즈 노트 추출 - changelog_manager.py 사용
       - name: 릴리즈 노트 생성
         id: release_notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_WHATS_NEW_OVERRIDE: ${{ github.event.inputs.whats_new_override }}
         run: |
           VERSION="${{ steps.current_version.outputs.version }}"
 
+          # 새 소식 순서: 이번 버전 CHANGELOG 항목 > 배포 PR 릴리스 노트. 둘 다 없는 심사 실행은 여기서 실패
+          python3 ./.github/scripts/changelog_manager.py release-pr-body --output "$RUNNER_TEMP/release_pr_body.md"
           if [ -f "CHANGELOG.json" ]; then
-            echo "📄 CHANGELOG.json에서 v$VERSION 릴리즈 노트 추출 중..."
-            # CHANGELOG.md 생성
             python3 ./.github/scripts/changelog_manager.py generate-md
+          fi
+          python3 ./.github/scripts/changelog_manager.py export --version $VERSION --output final_release_notes.txt --store --platform ios \
+            --summary-file "$RUNNER_TEMP/release_pr_body.md" --require-user-notes
 
-            # changelog_manager.py export로 릴리즈 노트 추출
-            python3 ./.github/scripts/changelog_manager.py export --version $VERSION --output final_release_notes.txt --store --platform ios
-
-            if [ -s final_release_notes.txt ]; then
-              echo "✅ 릴리즈 노트 추출 성공!"
-              echo "📋 추출된 릴리즈 노트:"
-              echo "----------------------------------------"
-              cat final_release_notes.txt
-              echo "----------------------------------------"
-              echo "RELEASE_NOTES_FOUND=true" >> $GITHUB_ENV
-            else
-              echo "❌ 릴리즈 노트 추출 실패"
-              echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
-              echo "버그를 수정하고 안정성을 개선했습니다." > final_release_notes.txt
-            fi
+          # 비어 있으면 기본 문구 (store_only·고정 문구 실행)
+          if [ -s final_release_notes.txt ]; then
+            cat final_release_notes.txt
+            echo "RELEASE_NOTES_FOUND=true" >> $GITHUB_ENV
           else
-            echo "⚠️ CHANGELOG.json 파일이 없습니다. 기본 릴리즈 노트를 사용합니다."
-            echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
             echo "버그를 수정하고 안정성을 개선했습니다." > final_release_notes.txt
+            echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
           fi
 
       # 릴리즈 노트를 아티팩트로 업로드
