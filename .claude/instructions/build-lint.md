@@ -29,3 +29,10 @@ source ~/.zshrc && dart format --line-length=120 lib/screens/example_screen.dart
 # 포맷 체크만 (변경 없이 확인)
 source ~/.zshrc && dart format --line-length=120 --set-exit-if-changed .
 ```
+
+## 스토어 앱과 함께 설치하는 시험 빌드 (Android)
+
+```bash
+# 앱 id·이름이 분리되고 카카오 콜백을 받지 않음 (값은 소문자·숫자)
+flutter build apk -P testBuildSuffix=dev123
+```
