@@ -333,6 +333,9 @@ class ApiClient {
         fields: {TokenKeys.refreshToken.name: refreshToken},
       );
 
+      // 요청 중 로그아웃·재로그인 > 늦은 응답은 종류와 관계없이 버림 (만료 처리로 새 토큰 삭제 방지)
+      if (generationAtRequest != _tokenManager.tokenGeneration) return const TokenReissueResult.failed();
+
       // 제재 회원 (403 SUSPENDED_MEMBER > 제재 화면 이동)
       if (_handleSuspendedResponse(response) != null) return const TokenReissueResult.failed();
 
@@ -341,8 +344,6 @@ class ApiClient {
         final Map<String, dynamic> responseData = jsonDecode(response.body);
         final String newAccessToken = responseData[TokenKeys.accessToken.name];
         final String? newRefreshToken = responseData[TokenKeys.refreshToken.name] as String?;
-        // 요청 중 로그아웃·재로그인 > 늦은 응답 버림
-        if (generationAtRequest != _tokenManager.tokenGeneration) return const TokenReissueResult.failed();
         await _tokenManager.saveTokens(newAccessToken, newRefreshToken ?? refreshToken);
         return TokenReissueResult(responseData: responseData);
       }
