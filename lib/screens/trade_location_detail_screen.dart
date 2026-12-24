@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
+import 'package:romrom_fe/services/current_location_dot.dart';
 import 'package:romrom_fe/services/location_service.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/current_location_button.dart';
@@ -52,7 +53,7 @@ class _TradeLocationDetailScreenState extends State<TradeLocationDetailScreen> {
 
                   // 현재 위치 점 표시: 이미 허용된 경우만 (지도 SDK가 안내 없이 권한 창을 띄우지 않도록)
                   if (await _locationService.checkPermissionStatus()) {
-                    controller.setLocationTrackingMode(NLocationTrackingMode.noFollow);
+                    showCurrentLocationDot(controller);
                   }
 
                   // 거래 희망 위치 마커 추가
