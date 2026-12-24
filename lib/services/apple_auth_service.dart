@@ -11,6 +11,7 @@ import 'package:romrom_fe/exceptions/account_suspended_exception.dart';
 import 'package:romrom_fe/exceptions/email_already_registered_exception.dart';
 import 'package:romrom_fe/models/user_info.dart';
 import 'package:romrom_fe/services/apis/rom_auth_api.dart';
+import 'package:romrom_fe/services/login_attempt_gate.dart';
 import 'package:romrom_fe/services/login_platform_manager.dart';
 
 /// 애플 인증 관련 서비스
@@ -34,7 +35,7 @@ class AppleAuthService {
   }
 
   /// 애플 로그인
-  Future<bool> logInWithApple() async {
+  Future<bool> logInWithApple({LoginAttempt? attempt}) async {
     try {
       final rawNonce = _generateNonce();
       final nonce = _sha256ofString(rawNonce);
@@ -43,6 +44,8 @@ class AppleAuthService {
         scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
         nonce: nonce,
       );
+
+      if (!(attempt?.claim() ?? true)) return false; // 다른 시도가 처리 중
 
       final identityToken = appleCredential.identityToken;
       if (identityToken == null) {
