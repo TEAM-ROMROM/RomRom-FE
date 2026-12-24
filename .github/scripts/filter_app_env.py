@@ -1,11 +1,11 @@
-"""앱에 들어가는 .env 검사: 허용 키만 남김 > 정리 대상 키는 제거(경고), 목록 밖 키는 빌드 실패.
+"""빌드용 .env 검사: 허용 키만 남김 > 정리 대상 키는 제거(경고), 목록 밖 키는 빌드 실패.
 
 값은 출력하지 않고 키 이름만 알림. 사용: python3 filter_app_env.py .env
 """
 import re
 import sys
 
-# 앱에 넣어도 되는 값 (공개 식별자·빌드 플래그)
+# 빌드에 쓰는 값 (식별자·빌드 플래그)
 ALLOWED_KEYS = {
     "ANDROID_SHA256_FINGERPRINT", "FIREBASE_ANDROID_APP_ID", "FIREBASE_IOS_APP_ID",
     "GAD_APPLICATION_IDENTIFIER", "GOOGLE_SERVER_CLIENT_ID", "KAKAO_NATIVE_APP_KEY", "NMF_CLIENT_ID",
@@ -15,7 +15,7 @@ ALLOWED_KEYS = {
     "TEST_BUILD", "LOGIN_DEBUG_ENABLE",
 }
 
-# 더 쓰지 않는 값: Secret 에 남아 있어도 앱에는 넣지 않음
+# 더 쓰지 않는 값: 있으면 빌드에서 제외
 RETIRED_KEYS = {
     "APPLE_TEAM_ID", "APPLE_CLIENT_ID", "APPLE_KEY_ID", "APPLE_PRIVATE_KEY", "NMF_CLIENT_SECRET",
     "FIREBASE_TOKEN", "SECURED_API_SECRET_KEY",
