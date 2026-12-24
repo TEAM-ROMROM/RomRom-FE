@@ -51,10 +51,8 @@ class _TradeLocationDetailScreenState extends State<TradeLocationDetailScreen> {
                 if (!_mapControllerCompleter.isCompleted) {
                   _mapControllerCompleter.complete(controller);
 
-                  // 현재 위치 점 표시: 이미 허용된 경우만 (지도 SDK가 안내 없이 권한 창을 띄우지 않도록)
-                  if (await _locationService.checkPermissionStatus()) {
-                    showCurrentLocationDot(controller);
-                  }
+                  // 현재 위치 점 표시 (권한 있을 때만)
+                  await showCurrentLocationDot(controller);
 
                   // 거래 희망 위치 마커 추가
                   await controller.addOverlay(

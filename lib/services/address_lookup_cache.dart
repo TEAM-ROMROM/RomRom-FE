@@ -7,7 +7,7 @@ import 'package:romrom_fe/models/location_address.dart';
 import 'package:romrom_fe/services/address_lookup_persistent_store.dart';
 import 'package:romrom_fe/utils/concurrency_limiter.dart';
 
-/// 좌표 > 주소 조회 캐시: 성공 결과 메모리·디스크 캐시, 진행 중 같은 좌표 요청 합치기, 네트워크 동시 조회 제한, 예외 흡수
+/// 좌표 > 주소 조회 캐시: 성공 결과 메모리·디스크 캐시, 진행 중 같은 좌표 요청 합치기, 네트워크 동시 조회 제한
 /// 키: 위도·경도 소수 4자리 반올림 (약 11m 이내 같은 주소 취급), 실패(null·예외)는 캐시하지 않음, 최대 개수 초과 시 오래된 순 제거
 /// 디스크: 첫 조회 때 1회 로드, 새 주소 저장 후 [persistDelay] 동안 모아 1회 저장
 class AddressLookupCache {
@@ -27,7 +27,7 @@ class AddressLookupCache {
   static const int maximumConcurrentFetchCount = 4;
   // 디스크 묶음 저장 대기 시간 (연속 저장을 1회로)
   static const Duration defaultPersistDelay = Duration(seconds: 2);
-  // 조회 1건 전체 제한 시간 (슬롯 대기 포함, 초과 시 null > 다음 조회에서 재시도)
+  // 조회 1건 전체 제한 시간 (슬롯 대기 포함, 초과 시 실패 > 다음 조회에서 재시도)
   static const Duration defaultFetchTimeout = Duration(seconds: 10);
 
   final Future<LocationAddress?> Function(double latitude, double longitude) _fetchAddress;
@@ -43,8 +43,19 @@ class AddressLookupCache {
   Future<void>? _loadingPersistedAddresses;
   Timer? _persistTimer;
 
-  /// 좌표 > 주소 (디스크 로드 1회 > 캐시 > 진행 중 요청 공유 > 새 조회), 반환 좌표는 요청 값, 실패 시 null
+  /// 좌표 > 주소, 실패와 주소 없음 모두 null (실패를 구분하지 않는 화면용)
   Future<LocationAddress?> lookup(double latitude, double longitude) async {
+    try {
+      return await lookupOrThrow(latitude, longitude);
+    } catch (error) {
+      log('[address lookup] failed : $error');
+      return null;
+    }
+  }
+
+  /// 좌표 > 주소 (디스크 로드 1회 > 캐시 > 진행 중 요청 공유 > 새 조회), 반환 좌표는 요청 값
+  /// null: 그 좌표에 주소 없음(국외 등), 예외: 조회 실패
+  Future<LocationAddress?> lookupOrThrow(double latitude, double longitude) async {
     final cacheKey = toCacheKey(latitude, longitude);
     if (!_hasLoadedPersistedAddresses) await (_loadingPersistedAddresses ??= _loadPersistedAddresses());
 
@@ -100,7 +111,7 @@ class AddressLookupCache {
     }
   }
 
-  /// 조회 1회 (동시 수 제한·제한 시간): 성공만 캐시, 예외·시간 초과는 null (진행 중 표시는 성공·실패 공통 제거)
+  /// 조회 1회 (동시 수 제한·제한 시간): 성공만 캐시, 시간 초과는 TimeoutException (진행 중 표시는 성공·실패 공통 제거)
   Future<LocationAddress?> _fetchAndStore(String cacheKey, double latitude, double longitude) async {
     try {
       // 동시 조회 제한 + 대기 포함 제한 시간 (작업 동기 throw도 비동기 실패로 전달)
@@ -112,17 +123,13 @@ class AddressLookupCache {
             fetchTimeout,
             onTimeout: () {
               isTimedOut = true;
-              log('[address lookup] timed out : $cacheKey');
-              return null;
+              throw TimeoutException('address lookup : $cacheKey');
             },
           );
       // clear() 이후 늦게 도착한 결과는 저장 안 함
       final isStillPending = _pendingFetchByCacheKey.containsKey(cacheKey);
       if (fetchedAddress != null && isStillPending) _storeAddress(cacheKey, fetchedAddress);
       return fetchedAddress;
-    } catch (error) {
-      log('[address lookup] failed : $error');
-      return null;
     } finally {
       _pendingFetchByCacheKey.remove(cacheKey);
     }

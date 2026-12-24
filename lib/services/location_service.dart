@@ -83,6 +83,11 @@ class LocationService {
     return _addressLookupCache.lookup(position.latitude, position.longitude);
   }
 
+  /// 좌표 > 주소, 조회 실패는 예외 (null: 주소 없음)
+  Future<LocationAddress?> getAddressOrThrow(NLatLng position) {
+    return _addressLookupCache.lookupOrThrow(position.latitude, position.longitude);
+  }
+
   /// 역지오코딩 1회 호출(서버 경유): 좌표 > 주소 (결과 없음 > null, 실패 예외는 캐시가 null 처리)
   Future<LocationAddress?> _fetchAddressFromNaver(double latitude, double longitude) async {
     // 타임아웃 시 TimeoutException > 캐시가 null 처리 (진행 중 요청 영구 고착 방지)

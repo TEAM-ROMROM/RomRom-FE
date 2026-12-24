@@ -17,6 +17,7 @@ import 'package:romrom_fe/widgets/common/current_location_button.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/onboarding_title_header.dart';
+import 'package:romrom_fe/widgets/common/address_lookup_failure_notice.dart';
 import 'package:shadex/shadex.dart';
 
 class ItemRegisterLocationScreen extends StatefulWidget {
@@ -36,6 +37,9 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
   LocationAddress? _selectedAddress;
   final Completer<NaverMapController> _mapControllerCompleter = Completer();
 
+  // 마지막 주소 조회 실패 (null: 성공 또는 주소 없음), 늦게 끝난 이전 조회는 순번으로 버림
+  Object? _addressLookupError;
+  int _addressLookupSequence = 0;
   bool _isLoading = false; // 로딩 상태 관리
   // 현재 위치 버튼 처리 중 여부 (연타 시 위치 조회 중복 방지)
   bool _isMovingToCurrentLocation = false;
@@ -125,14 +129,24 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
     }
   }
 
+  /// 좌표 > 주소 조회 > 화면 반영 (실패는 안내와 다시 시도)
   Future<void> _updateAddress(NLatLng position) async {
-    final address = await _locationService.getAddressFromCoordinates(position);
-    if (!mounted) return;
+    final sequence = ++_addressLookupSequence;
+    LocationAddress? address;
+    Object? lookupError;
+    try {
+      address = await _locationService.getAddressOrThrow(position);
+    } catch (error) {
+      debugPrint('[location screen] address lookup failed : $error');
+      lookupError = error;
+    }
+    if (!mounted || sequence != _addressLookupSequence) return;
     // 해외 좌표 등으로 주소를 받지 못한 경우 _selectedAddress=null 로 리셋해
     // 직전 국내 주소가 남아 잘못된 위치가 등록되는 stale state 버그를 막는다.
     setState(() {
       _selectedPosition = position;
       _selectedAddress = address;
+      _addressLookupError = lookupError;
     });
   }
 
@@ -185,8 +199,19 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
                     ),
                   ),
                 ),
-                // 해외 좌표 안내 (주소 못 받은 경우 표시)
-                if (_currentPosition != null && _selectedAddress == null)
+                // 주소 조회 실패 안내
+                if (_addressLookupError != null)
+                  Positioned(
+                    left: 24.w,
+                    right: 24.w,
+                    bottom: 110.h,
+                    child: AddressLookupFailureNotice(
+                      message: ErrorUtils.getErrorMessage(_addressLookupError!),
+                      onRetry: () => _updateAddress(_selectedPosition!),
+                    ),
+                  ),
+                // 해외 좌표 안내 (조회는 됐지만 주소가 없는 경우)
+                if (_addressLookupError == null && _selectedPosition != null && _selectedAddress == null)
                   Positioned(
                     left: 24.w,
                     right: 24.w,
