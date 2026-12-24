@@ -8,6 +8,7 @@ import 'package:romrom_fe/exceptions/email_already_registered_exception.dart';
 import 'package:romrom_fe/enums/login_platforms.dart';
 import 'package:romrom_fe/models/user_info.dart';
 import 'package:romrom_fe/services/apis/rom_auth_api.dart';
+import 'package:romrom_fe/services/login_attempt_gate.dart';
 import 'package:romrom_fe/services/kakao_login_fallback_policy.dart';
 import 'package:romrom_fe/services/login_platform_manager.dart';
 import 'package:romrom_fe/utils/log_masking.dart';
@@ -72,23 +73,25 @@ class KakaoAuthService {
   /// 카카오 로그인
   ///
   /// 카카오톡 설치 시 앱 로그인, 미설치 또는 앱 로그인 불가(계정 미연결 등) 시 인앱 웹 로그인으로 자동 전환
-  Future<bool> loginWithKakao(BuildContext context) async {
+  Future<bool> loginWithKakao(BuildContext context, {required LoginAttempt attempt}) async {
     if (!await isKakaoTalkInstalled()) {
-      return await loginWithKakaoAccount();
+      return await loginWithKakaoAccount(attempt: attempt);
     }
     try {
-      return await loginWithKakaoTalk();
+      return await loginWithKakaoTalk(attempt: attempt);
     } catch (error) {
-      if (!shouldFallbackToKakaoAccountLogin(error)) rethrow;
+      // 잠금을 푼 뒤의 실패: 웹 로그인 창을 뒤늦게 띄우지 않음
+      if (attempt.isReleased || !shouldFallbackToKakaoAccountLogin(error)) rethrow;
       debugPrint('[KakaoAuth] 카카오톡 앱 로그인 불가 > 웹 로그인 전환: $error');
-      return await loginWithKakaoAccount();
+      return await loginWithKakaoAccount(attempt: attempt);
     }
   }
 
   /// 카카오톡 앱을 통한 로그인
-  Future<bool> loginWithKakaoTalk() async {
+  Future<bool> loginWithKakaoTalk({required LoginAttempt attempt}) async {
     try {
       final OAuthToken token = await UserApi.instance.loginWithKakaoTalk();
+      if (!attempt.claim()) return false; // 다른 시도가 처리 중
 
       String? kakaoEmail;
       try {
@@ -122,9 +125,10 @@ class KakaoAuthService {
   }
 
   /// 카카오 계정 웹 로그인 (카카오톡 미설치 환경 폴백)
-  Future<bool> loginWithKakaoAccount() async {
+  Future<bool> loginWithKakaoAccount({required LoginAttempt attempt}) async {
     try {
       final OAuthToken token = await UserApi.instance.loginWithKakaoAccount();
+      if (!attempt.claim()) return false; // 다른 시도가 처리 중
 
       String? kakaoEmail;
       try {

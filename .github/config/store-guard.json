@@ -1,0 +1,8 @@
+{
+  "address_sources": ["lib/models/app_urls.dart"],
+  "blocked_domains": ["romrom.xyz"],
+  "required_pages": [
+    {"file": "lib/models/app_urls.dart", "constant": "productionApiBaseUrl", "path": "/actuator/health"},
+    {"file": "lib/models/app_urls.dart", "constant": "itemShareBaseUrl", "path": "/privacy"}
+  ]
+}
