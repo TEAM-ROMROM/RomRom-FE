@@ -324,6 +324,7 @@ class ApiClient {
     try {
       final refreshToken = await _tokenManager.getRefreshToken();
       if (refreshToken == null) return const TokenReissueResult.failed();
+      final generationAtRequest = _tokenManager.tokenGeneration;
 
       final String url = '${AppUrls.baseUrl}/api/auth/reissue';
       final response = await _executeMultipartRequest(
@@ -331,6 +332,9 @@ class ApiClient {
         method: 'POST',
         fields: {TokenKeys.refreshToken.name: refreshToken},
       );
+
+      // 요청 중 로그아웃·재로그인 > 늦은 응답은 종류와 관계없이 버림 (만료 처리로 새 토큰 삭제 방지)
+      if (generationAtRequest != _tokenManager.tokenGeneration) return const TokenReissueResult.failed();
 
       // 제재 회원 (403 SUSPENDED_MEMBER > 제재 화면 이동)
       if (_handleSuspendedResponse(response) != null) return const TokenReissueResult.failed();

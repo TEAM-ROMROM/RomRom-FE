@@ -24,6 +24,9 @@ class TokenManager {
   // 저장·삭제마다 증가 > 그보다 먼저 시작한 저장소 로드 결과는 버림
   int _tokenGeneration = 0;
 
+  /// 저장·삭제 횟수 (요청 전후 비교 > 그 사이 로그아웃·재로그인 감지)
+  int get tokenGeneration => _tokenGeneration;
+
   /// 토큰 저장
   Future<void> saveTokens(String accessToken, String refreshToken) async {
     _updateCachedTokens(accessToken: accessToken, refreshToken: refreshToken);

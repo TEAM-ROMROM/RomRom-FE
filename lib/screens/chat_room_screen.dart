@@ -118,6 +118,8 @@ abstract class _ChatRoomScreenStateFields extends ConsumerState<ChatRoomScreen> 
 
   // 재연결 동기화 중복 실행 방지
   bool _isResyncing = false;
+  // 동기화 중 다시 온 재연결 신호 > 끝난 뒤 1회 더
+  bool _isResyncRequestedAgain = false;
   // 재연결 이벤트 구독
   StreamSubscription<void>? _reconnectSubscription;
 

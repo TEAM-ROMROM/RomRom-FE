@@ -110,13 +110,13 @@ class FirebaseService {
       }
 
       if (message.notification != null) {
-        debugPrint("[FCM] 푸시 알림 도착: ${message.notification!.title}, ${message.notification!.body}");
+        debugPrint("[FCM] 푸시 알림 도착: ${message.messageId}");
       }
     });
 
     // 백그라운드 상태에서 알림 탭으로 앱이 열린 경우
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint("[FCM] 알림 클릭 후 앱이 열림: ${message.data}");
+      debugPrint("[FCM] 알림 클릭 후 앱이 열림: ${message.messageId}");
       handleOpenedPushNotification(message.data);
     });
   }

@@ -140,7 +140,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
     _pendingNotificationEnableType = null;
 
     final bool permissionGranted = await NotificationPermissionService().isPermissionGranted();
-    if (!permissionGranted) return; // 거부 시 UI 변경 없음
+    if (!permissionGranted || !mounted) return; // 거부·화면 이탈 시 변경 없음
 
     // 권한 허용됨 → 유형별 대응 설정 켜기 (대응 설정 없는 유형은 변경 없음)
     final notifier = ref.read(notificationSettingProvider.notifier);
@@ -284,6 +284,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen>
       }
     }
 
+    if (!mounted) return;
     // provider.setEnabled 경유 (optimistic + API + dedup 내장)
     final bool newEnabled = isMuted; // muted → 켜기(true), unmuted → 끄기(false)
     final notifier = ref.read(notificationSettingProvider.notifier);

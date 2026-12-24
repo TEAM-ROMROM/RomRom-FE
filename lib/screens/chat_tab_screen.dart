@@ -95,7 +95,7 @@ class _ChatTabScreenState extends ConsumerState<ChatTabScreen> with TickerProvid
     );
   }
 
-  /// WebSocket 초기화: 회원 ID 확인 > 보류된 목록 구독 > 연결 > 재연결 시 재구독 등록
+  /// WebSocket 초기화: 회원 ID 확인 > 보류된 목록 구독 > 재연결 시 재구독 등록 > 연결
   Future<void> _initializeWebSocket() async {
     try {
       _myMemberId = await MemberManager.getCurrentMemberId();
@@ -106,14 +106,15 @@ class _ChatTabScreenState extends ConsumerState<ChatTabScreen> with TickerProvid
       // 회원 ID 확인 전 도착한 목록 구독 보충
       _subscribeToRoomsInState();
 
-      await _wsService.connect();
-
       // 재연결 시 기존 구독 맵 초기화 후 목록 갱신 + 재구독
       // reload()만 호출하면 _roomSubscriptions가 남아 새 세션 방 구독을 건너뛰므로 _triggerReload() 사용
       _reconnectSubscription = _wsService.onReconnected.listen((_) {
         if (!mounted) return;
         _triggerReload();
       });
+
+      // 구독 뒤 연결 (최초 연결 실패 > 재시도 성공 신호도 받음)
+      await _wsService.connect();
     } catch (e) {
       debugPrint('채팅방 목록 WebSocket 초기화 실패: $e');
     }

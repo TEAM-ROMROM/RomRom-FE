@@ -191,6 +191,7 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
                         await controller.updateCamera(
                           NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)),
                         );
+                        if (!mounted) return;
                         controller.setLocationTrackingMode(NLocationTrackingMode.noFollow);
                         setState(() => _currentPosition = newPosition);
                         await _updateAddress(newPosition);

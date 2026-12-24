@@ -128,7 +128,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       final message = await FirebaseMessaging.instance.getInitialMessage();
       if (message == null) return;
 
-      debugPrint('[FCM] 콜드 스타트 초기 메시지: ${message.data}');
+      debugPrint('[FCM] 콜드 스타트 초기 메시지: ${message.messageId}');
 
       handleOpenedPushNotification(message.data);
     } catch (e) {
