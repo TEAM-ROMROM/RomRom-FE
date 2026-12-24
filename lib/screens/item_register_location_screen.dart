@@ -205,10 +205,7 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
                     left: 24.w,
                     right: 24.w,
                     bottom: 110.h,
-                    child: AddressLookupFailureNotice(
-                      message: ErrorUtils.getErrorMessage(_addressLookupError!),
-                      onRetry: () => _updateAddress(_selectedPosition!),
-                    ),
+                    child: AddressLookupFailureNotice(onRetry: () => _updateAddress(_selectedPosition!)),
                   ),
                 // 해외 좌표 안내 (조회는 됐지만 주소가 없는 경우)
                 if (_addressLookupError == null && _selectedPosition != null && _selectedAddress == null)

@@ -17,7 +17,6 @@ import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/common/current_location_button.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
-import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/widgets/common/address_lookup_failure_notice.dart';
 import 'package:shadex/shadex.dart';
 
@@ -167,10 +166,7 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
                         BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,
                     left: 24.w,
                     right: 24.w,
-                    child: AddressLookupFailureNotice(
-                      message: ErrorUtils.getErrorMessage(_addressLookupError!),
-                      onRetry: () => _updateAddress(_selectedPosition!),
-                    ),
+                    child: AddressLookupFailureNotice(onRetry: () => _updateAddress(_selectedPosition!)),
                   ),
                 // 위치 주소 텍스트
                 if (_addressLookupError == null)
