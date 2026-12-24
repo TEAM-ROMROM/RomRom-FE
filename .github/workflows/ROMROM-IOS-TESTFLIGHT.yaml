@@ -36,10 +36,9 @@ env:
   # (store_* 공통 네이밍도 Fastfile에서 인식 — Android와 통일)
   DEPLOY_MODE: ${{ github.event.inputs.deploy_mode || vars.IOS_DEPLOY_MODE || 'testflight_only' }}
   # App Store '새로운 기능' 고정 문구 (appstore_prepare·appstore_submit에서만, 비우면 CHANGELOG 해당 버전)
-  # 심사 제출물이라 매번 같은 일반 문구 사용. TestFlight 'What to Test'는 항상 CHANGELOG 전체
+  # 비우면 CHANGELOG 의 사용자용 줄(export --store). TestFlight 'What to Test'는 항상 CHANGELOG 전체
   # Android(ROMROM-ANDROID-PLAYSTORE-CICD.yaml) 같은 이름 설정과 함께 바꾼다
-  # 출시마다 이 문구를 갱신 (#1035, 1.10.156: 홈 피드 갱신·카카오 로그인 전환)
-  STORE_WHATS_NEW_OVERRIDE: "앱 안정성을 개선했습니다."
+  STORE_WHATS_NEW_OVERRIDE: ""
 
 jobs:
   prepare-build:
@@ -174,7 +173,7 @@ jobs:
             python3 ./.github/scripts/changelog_manager.py generate-md
 
             # changelog_manager.py export로 릴리즈 노트 추출
-            python3 ./.github/scripts/changelog_manager.py export --version $VERSION --output final_release_notes.txt
+            python3 ./.github/scripts/changelog_manager.py export --version $VERSION --output final_release_notes.txt --store --platform ios
 
             if [ -s final_release_notes.txt ]; then
               echo "✅ 릴리즈 노트 추출 성공!"
@@ -186,12 +185,12 @@ jobs:
             else
               echo "❌ 릴리즈 노트 추출 실패"
               echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
-              echo "v$VERSION 업데이트" > final_release_notes.txt
+              echo "버그를 수정하고 안정성을 개선했습니다." > final_release_notes.txt
             fi
           else
             echo "⚠️ CHANGELOG.json 파일이 없습니다. 기본 릴리즈 노트를 사용합니다."
             echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
-            echo "v$VERSION 업데이트" > final_release_notes.txt
+            echo "버그를 수정하고 안정성을 개선했습니다." > final_release_notes.txt
           fi
 
       # 릴리즈 노트를 아티팩트로 업로드

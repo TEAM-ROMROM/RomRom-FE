@@ -30,10 +30,9 @@ env:
   #   store_submit  : production completed 승급 (Google 심사 자동 등록) — 기존 기본 동작
   DEPLOY_MODE: ${{ github.event.inputs.deploy_mode || vars.ANDROID_DEPLOY_MODE || 'store_submit' }}
   # Play '출시 노트' 고정 문구 (store_prepare·store_submit에서만, store_only·빈 값이면 CHANGELOG 해당 버전)
-  # 심사 제출물이라 매번 같은 일반 문구 사용. Firebase 테스터 노트는 CHANGELOG 그대로
+  # 비우면 CHANGELOG 의 사용자용 줄(export --store). Firebase 테스터 노트는 CHANGELOG 그대로
   # iOS(ROMROM-IOS-TESTFLIGHT.yaml) 같은 이름 설정과 함께 바꾼다
-  # 출시마다 이 문구를 갱신 (#1035, 1.10.156: 홈 피드 갱신·카카오 로그인 전환)
-  STORE_WHATS_NEW_OVERRIDE: "새 버전이 스토어에 없는데도 업데이트 안내가 뜨던 문제를 고쳤습니다."
+  STORE_WHATS_NEW_OVERRIDE: ""
 
 jobs:
   prepare-build:
@@ -124,7 +123,7 @@ jobs:
             python3 ./.github/scripts/changelog_manager.py generate-md
 
             # changelog_manager.py export로 릴리즈 노트 추출
-            python3 ./.github/scripts/changelog_manager.py export --version $VERSION --output final_release_notes.txt
+            python3 ./.github/scripts/changelog_manager.py export --version $VERSION --output final_release_notes.txt --store --platform play
 
             if [ -s final_release_notes.txt ]; then
               echo "✅ 릴리즈 노트 추출 성공!"
@@ -136,12 +135,12 @@ jobs:
             else
               echo "❌ 릴리즈 노트 추출 실패"
               echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
-              echo "v$VERSION 업데이트" > final_release_notes.txt
+              echo "버그를 수정하고 안정성을 개선했습니다." > final_release_notes.txt
             fi
           else
             echo "⚠️ CHANGELOG.json 파일이 없습니다. 기본 릴리즈 노트를 사용합니다."
             echo "RELEASE_NOTES_FOUND=false" >> $GITHUB_ENV
-            echo "v$VERSION 업데이트" > final_release_notes.txt
+            echo "버그를 수정하고 안정성을 개선했습니다." > final_release_notes.txt
           fi
 
       # 릴리즈 노트를 아티팩트로 업로드
@@ -651,7 +650,7 @@ jobs:
             cp final_release_notes.txt "$CHANGELOG_DIR/${VERSION_CODE}.txt"
             echo "✅ Changelog 준비 완료 (버전 코드: $VERSION_CODE)"
           else
-            echo "v$VERSION_NAME 업데이트" > "$CHANGELOG_DIR/${VERSION_CODE}.txt"
+            echo "버그를 수정하고 안정성을 개선했습니다." > "$CHANGELOG_DIR/${VERSION_CODE}.txt"
             echo "⚠️ 기본 Changelog 생성 (버전 코드: $VERSION_CODE)"
           fi
           
