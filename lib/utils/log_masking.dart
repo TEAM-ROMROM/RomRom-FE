@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:romrom_fe/debug/debug_config.dart';
 import 'package:romrom_fe/exceptions/api_exception.dart';
 
-/// HTTP 로그 보안: 민감 헤더·필드 마스킹, 본문 길이 제한, 출력 게이트
+/// 로그 보안: 민감 헤더·필드·이메일·식별자 마스킹, 본문 길이 제한, 출력 게이트
 /// 마스킹 대상 2종(헤더 3개, 키 이름에 token/password 포함) > 값을 `***` 로 치환
 class LogMasking {
   LogMasking._();
@@ -31,6 +31,29 @@ class LogMasking {
       return 'ApiException(statusCode=${error.statusCode}, errorCode=${error.errorCode})';
     }
     return error.runtimeType.toString();
+  }
+
+  /// 이메일 > us**@e***.com
+  static String maskEmail(String? email) {
+    if (email == null) return 'null';
+    final atIndex = email.indexOf('@');
+    if (atIndex <= 0) return '***@***';
+    final local = email.substring(0, atIndex);
+    final domain = email.substring(atIndex + 1);
+    final maskedLocal = local.length > 2 ? '${local.substring(0, 2)}**' : '**';
+    final dotIndex = domain.lastIndexOf('.');
+    final maskedDomain = dotIndex > 0 ? '${domain[0]}***${domain.substring(dotIndex)}' : '***';
+    return '$maskedLocal@$maskedDomain';
+  }
+
+  /// 회원 식별자 > 앞부분만 (kakao:123***)
+  static String maskUid(String? uid) {
+    if (uid == null) return 'null';
+    final colonIndex = uid.indexOf(':');
+    if (colonIndex >= 0 && uid.length > colonIndex + 4) {
+      return '${uid.substring(0, colonIndex + 4)}***';
+    }
+    return uid.length > 4 ? '${uid.substring(0, 4)}***' : '****';
   }
 
   /// 헤더 마스킹: authorization, cookie, set-cookie 값 > `***`

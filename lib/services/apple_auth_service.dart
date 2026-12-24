@@ -13,6 +13,7 @@ import 'package:romrom_fe/models/user_info.dart';
 import 'package:romrom_fe/services/apis/rom_auth_api.dart';
 import 'package:romrom_fe/services/login_attempt_gate.dart';
 import 'package:romrom_fe/services/login_platform_manager.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 
 /// 애플 인증 관련 서비스
 class AppleAuthService {
@@ -71,7 +72,7 @@ class AppleAuthService {
 
       await romAuthApi.signInWithSocial(firebaseIdToken: firebaseIdToken, providerId: 'apple.com');
 
-      debugPrint('애플 로그인 성공: ${credential.user?.uid}');
+      debugPrint('애플 로그인 성공: uid=${LogMasking.maskUid(credential.user?.uid)}');
       return true;
     } on AccountSuspendedException {
       rethrow;
@@ -79,7 +80,7 @@ class AppleAuthService {
       rethrow;
     } on FirebaseAuthException catch (e) {
       if (e.code == 'account-exists-with-different-credential' && e.email != null) {
-        debugPrint('Firebase 이메일 중복 감지: ${e.email}');
+        debugPrint('Firebase 이메일 중복 감지: ${LogMasking.maskEmail(e.email)}');
         throw EmailAlreadyRegisteredException(registeredSocialPlatform: '');
       }
       debugPrint('애플 로그인 실패: $e');
