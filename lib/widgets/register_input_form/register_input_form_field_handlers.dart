@@ -18,6 +18,7 @@ mixin _RegisterInputFormFieldHandlers on _RegisterInputFormStateFields {
       context: context,
       selectedCategory: selectedCategory,
     );
+    if (!mounted) return;
     setState(() {
       selectedCategory = pickedCategory;
     });

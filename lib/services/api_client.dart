@@ -324,6 +324,7 @@ class ApiClient {
     try {
       final refreshToken = await _tokenManager.getRefreshToken();
       if (refreshToken == null) return const TokenReissueResult.failed();
+      final generationAtRequest = _tokenManager.tokenGeneration;
 
       final String url = '${AppUrls.baseUrl}/api/auth/reissue';
       final response = await _executeMultipartRequest(
@@ -340,6 +341,8 @@ class ApiClient {
         final Map<String, dynamic> responseData = jsonDecode(response.body);
         final String newAccessToken = responseData[TokenKeys.accessToken.name];
         final String? newRefreshToken = responseData[TokenKeys.refreshToken.name] as String?;
+        // 요청 중 로그아웃·재로그인 > 늦은 응답 버림
+        if (generationAtRequest != _tokenManager.tokenGeneration) return const TokenReissueResult.failed();
         await _tokenManager.saveTokens(newAccessToken, newRefreshToken ?? refreshToken);
         return TokenReissueResult(responseData: responseData);
       }

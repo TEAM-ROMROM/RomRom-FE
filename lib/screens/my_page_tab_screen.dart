@@ -202,7 +202,7 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
   /// 위치 인증 화면 > 저장 시 회원 정보 재조회
   Future<void> _openLocationVerification() async {
     final bool? isLocationSaved = await context.navigateTo<bool>(screen: const MyLocationVerificationScreen());
-    if (isLocationSaved == true) {
+    if (isLocationSaved == true && mounted) {
       ref.read(memberProfileProvider.notifier).reload();
     }
   }
@@ -272,7 +272,7 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
         if (memberId.isEmpty) return;
         final result = await context.navigateTo<bool>(screen: MemberProfileScreen(memberId: memberId));
 
-        if (result == true) {
+        if (result == true && mounted) {
           // 프로필 수정 후 provider 갱신 (member_profile_screen이 notifier.updateProfile로 이미 갱신하나
           // 화면이 pop true를 반환하는 다른 경로(예: 차단 변경)도 있으므로 명시적 reload)
           ref.read(memberProfileProvider.notifier).reload();

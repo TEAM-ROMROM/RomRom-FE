@@ -81,11 +81,19 @@ Future<List<ChatMessage>> fetchMessagesSinceDisplayed({
 /// - 서버 메시지 중 [current]에 chatMessageId가 없는 것만 추가
 /// - 이미 있으면 서버 버전으로 교체 (시각 등 교정)
 /// - 낙관적 로컬 메시지(id가 'local_'/'uploading_'/'ws_img_'/'local_trade_request_' 접두)는 서버에 없어도 보존
+/// - 단, 교환 요청 임시 카드는 같은 발신자의 새 서버 요청 카드가 오면 제거 (카드 중복 방지)
 /// - 결과는 createdDate 내림차순(최신 먼저), null은 맨 뒤
 List<ChatMessage> mergeServerMessages({required List<ChatMessage> current, required List<ChatMessage> serverMessages}) {
   final serverById = <String, ChatMessage>{
     for (final m in serverMessages)
       if (m.chatMessageId != null) m.chatMessageId!: m,
+  };
+
+  // 화면에 없던 서버 교환 요청의 발신자
+  final currentIds = {for (final m in current) m.chatMessageId};
+  final newTradeRequestSenderIds = {
+    for (final m in serverMessages)
+      if (m.type == MessageType.tradeCompleteRequest && !currentIds.contains(m.chatMessageId)) m.senderId,
   };
 
   final merged = <ChatMessage>[];
@@ -97,6 +105,10 @@ List<ChatMessage> mergeServerMessages({required List<ChatMessage> current, requi
     if (id != null && serverById.containsKey(id)) {
       merged.add(serverById[id]!);
       keptIds.add(id);
+    } else if (id != null &&
+        id.startsWith(localTradeRequestIdPrefix) &&
+        newTradeRequestSenderIds.contains(m.senderId)) {
+      continue;
     } else if (isLocalOptimisticMessageId(id)) {
       merged.add(m);
     } else if (id != null) {

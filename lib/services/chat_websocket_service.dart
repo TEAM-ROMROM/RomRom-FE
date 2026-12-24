@@ -86,6 +86,8 @@ class ChatWebSocketService {
 
   // 최초 연결 이후 재연결 여부 판단 (true면 _onConnect가 재연결로 간주)
   bool _hasConnectedBefore = false;
+  // 첫 연결 전 실패 있었음 > 첫 성공도 재동기화 신호
+  bool _hasConnectionFailed = false;
 
   // 재연결 시 화면이 메시지 재동기화를 트리거하도록 알리는 브로드캐스트 스트림
   final StreamController<void> _reconnectController = StreamController<void>.broadcast();
@@ -218,13 +220,14 @@ class ChatWebSocketService {
 
     // 최초 연결이 아니라면(= 재연결) 화면에 재동기화 신호를 보낸다.
     // 단절 구간에 브로드캐스트되어 유실된 메시지를 REST 재조회로 복구하기 위함.
-    if (_hasConnectedBefore) {
+    if (_hasConnectedBefore || _hasConnectionFailed) {
       debugPrint('[WebSocket] 🔁 재연결 감지 → onReconnected 방송');
       if (!_reconnectController.isClosed) {
         _reconnectController.add(null);
       }
     }
     _hasConnectedBefore = true;
+    _hasConnectionFailed = false;
   }
 
   /// 연결 대기 전부 완료 (구독 재연결 이후)
@@ -245,8 +248,9 @@ class ChatWebSocketService {
   /// STOMP 에러 콜백
   void _onStompError(StompFrame frame) {
     debugPrint('[WebSocket] ❌ STOMP Error');
+    if (!_hasConnectedBefore) _hasConnectionFailed = true;
     debugPrint('[WebSocket] Headers: ${frame.headers}');
-    debugPrint('[WebSocket] Body: ${frame.body}');
+    debugPrint('[WebSocket] bodyLength: ${frame.body?.length ?? 0}');
     // 전송 시도 먼저 차단 > 토큰 만료일 수 있어 재발급 후 재연결
     _isConnected = false;
     _isTokenRefreshNeeded = true;
@@ -256,6 +260,7 @@ class ChatWebSocketService {
   /// WebSocket 에러 콜백 (연결 시도 실패 포함)
   void _onWebSocketError(dynamic error) {
     debugPrint('[WebSocket] ❌ WebSocket Error: $error');
+    if (!_hasConnectedBefore) _hasConnectionFailed = true;
     _isConnected = false;
     _reconnectScheduler.schedule();
   }
@@ -263,6 +268,7 @@ class ChatWebSocketService {
   /// 소켓 닫힘 콜백 (망 전환, 서버 재배포, broker 종료, heartbeat 누락)
   void _onWebSocketDone() {
     debugPrint('[WebSocket] socket closed > reconnect scheduled');
+    if (!_hasConnectedBefore) _hasConnectionFailed = true;
     _isConnected = false;
     _reconnectScheduler.schedule();
   }
@@ -405,7 +411,7 @@ class ChatWebSocketService {
       throw Exception('STOMP not connected');
     }
 
-    debugPrint('[WebSocket] Sending message to /app/chat.send\n$payload');
+    debugPrint('[WebSocket] Sending message to /app/chat.send (length ${payload.length})');
     try {
       _stompClient!.send(
         destination: '/app/chat.send',
@@ -475,6 +481,7 @@ class ChatWebSocketService {
     _isTokenRefreshNeeded = false;
     _connectedMemberId = null;
     _hasConnectedBefore = false;
+    _hasConnectionFailed = false;
     _connectionWaiters.clear();
     _subscriptionRefCounts.clear();
     final roomControllers = _subscriptions.values.toList();

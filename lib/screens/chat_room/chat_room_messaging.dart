@@ -12,7 +12,11 @@ const String _sendFailedMessage = '메시지를 보내지 못했어요. 연결 �
 mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom {
   /// 재연결 시 호출: 서버 최신 메시지 재조회 > 서버에 이미 저장된 내 로컬 메시지 정리 > 주소 대기 이미지 교체 > 유실분 병합
   Future<void> _resyncMessages() async {
-    if (_isResyncing || !mounted) return;
+    if (!mounted) return;
+    if (_isResyncing) {
+      _isResyncRequestedAgain = true;
+      return;
+    }
     _isResyncing = true;
     try {
       // 화면에 이미 있는 서버 메시지 (서버 확인 전 로컬 메시지 제외)
@@ -62,6 +66,10 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
       debugPrint('[ChatRoom] 재연결 동기화 실패(무시): $e');
     } finally {
       _isResyncing = false;
+      if (_isResyncRequestedAgain) {
+        _isResyncRequestedAgain = false;
+        unawaited(_resyncMessages());
+      }
     }
   }
 
