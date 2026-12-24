@@ -1,0 +1,4 @@
+{
+  "address_sources": ["lib/models/app_urls.dart"],
+  "blocked_domains": ["romrom.xyz"]
+}
