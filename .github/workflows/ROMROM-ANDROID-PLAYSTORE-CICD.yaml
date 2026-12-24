@@ -203,6 +203,16 @@ jobs:
             echo "✅ 프로덕션 빌드: TEST_BUILD flag 없음 (정상)"
           fi
 
+      # 공개 값은 .github/config/public.env 가 원본 (Secret 과 다르면 실패)
+      - name: Merge public app settings
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" merge ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+
+      # 열리지 않는 서버 주소로는 스토어 빌드를 시작하지 않음
+      - name: Check app addresses
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-urls ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+
       # Release Keystore 설정
       - name: Setup Release Keystore
         run: |
@@ -488,6 +498,12 @@ jobs:
           echo "🎯 최종 AAB: $AAB_FILE"
           echo "📱 파일 크기: $(du -h "$AAB_FILE" | cut -f1)"
           echo "=========================================="
+
+      # 앱 안의 주소와 이번 릴리스 이슈의 커밋 확인 (제출 전)
+      - name: Check the built app before submission
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" verify-artifact "build/app/outputs/bundle/release/app-release.aab" ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-issues --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
 
       # AAB 파일을 아티팩트로 업로드
       - name: Upload AAB artifact
