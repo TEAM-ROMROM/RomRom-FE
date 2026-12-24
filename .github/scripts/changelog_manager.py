@@ -391,7 +391,7 @@ def cmd_generate_md() -> int:
         return 1
 
 
-def cmd_export_release_notes(version: str, output_path: str | None) -> int:
+def cmd_export_release_notes(version: str, output_path: str | None, is_for_store: bool = False) -> int:
     """CHANGELOG에서 해당 버전 릴리즈 노트를 생성."""
     notes_text = ""
 
@@ -440,6 +440,11 @@ def cmd_export_release_notes(version: str, output_path: str | None) -> int:
     if not notes_text:
         notes_text = f"버전 {version} 업데이트\n앱 안정성 및 사용자 경험이 개선되었습니다."
 
+    # 스토어용: 사용자에게 보일 줄만 남김 (남는 게 없으면 빈 파일 > 워크플로의 기본 문구)
+    if is_for_store:
+        from store_notes import plain_store_text
+        notes_text = plain_store_text(notes_text)
+
     if output_path:
         with open(output_path, 'w', encoding='utf-8') as f:
             f.write(notes_text)
@@ -464,6 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     p_export = sub.add_parser('export', help='특정 버전 릴리즈 노트 추출')
     p_export.add_argument('--version', required=True, help='버전 번호')
     p_export.add_argument('--output', help='출력 파일 경로 (없으면 stdout)')
+    p_export.add_argument('--store', action='store_true', help='스토어용 사용자 문구만 내보냄')
 
     args = parser.parse_args(argv)
 
@@ -472,7 +478,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == 'generate-md':
         return cmd_generate_md()
     if args.command == 'export':
-        return cmd_export_release_notes(args.version, args.output)
+        return cmd_export_release_notes(args.version, args.output, args.store)
     return 2
 
 
