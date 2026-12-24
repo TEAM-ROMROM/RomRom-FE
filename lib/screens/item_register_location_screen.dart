@@ -8,6 +8,7 @@ import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/models/location_address.dart';
+import 'package:romrom_fe/services/current_location_dot.dart';
 import 'package:romrom_fe/services/location_service.dart';
 import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
@@ -112,7 +113,7 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
       final newPosition = _locationService.positionToLatLng(position);
       // 지도를 현재 위치로 이동 + 현재 위치 점 표시
       await controller.updateCamera(NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)));
-      controller.setLocationTrackingMode(NLocationTrackingMode.noFollow);
+      showCurrentLocationDot(controller);
       if (!mounted) return;
       setState(() {
         _currentPosition = newPosition;
@@ -162,7 +163,7 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
                             if (!_mapControllerCompleter.isCompleted) {
                               _mapControllerCompleter.complete(controller);
                               // 현재 위치 추적 활성화 (파란색 점 표시)
-                              controller.setLocationTrackingMode(NLocationTrackingMode.noFollow);
+                              showCurrentLocationDot(controller);
                             }
                           },
                           onCameraIdle: () async {

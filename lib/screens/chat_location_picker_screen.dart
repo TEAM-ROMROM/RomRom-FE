@@ -9,6 +9,7 @@ import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/models/location_address.dart';
+import 'package:romrom_fe/services/current_location_dot.dart';
 import 'package:romrom_fe/services/location_service.dart';
 import 'package:romrom_fe/utils/location_utils.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
@@ -120,7 +121,7 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
                           onMapReady: (controller) async {
                             if (!_mapControllerCompleter.isCompleted) {
                               _mapControllerCompleter.complete(controller);
-                              controller.setLocationTrackingMode(NLocationTrackingMode.noFollow);
+                              showCurrentLocationDot(controller);
                             }
                           },
                           onCameraIdle: () async {
@@ -192,7 +193,7 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
                           NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)),
                         );
                         if (!mounted) return;
-                        controller.setLocationTrackingMode(NLocationTrackingMode.noFollow);
+                        showCurrentLocationDot(controller);
                         setState(() => _currentPosition = newPosition);
                         await _updateAddress(newPosition);
                       }
