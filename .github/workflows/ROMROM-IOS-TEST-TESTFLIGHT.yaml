@@ -120,6 +120,7 @@ jobs:
         run: |
           echo "${{ secrets.ENV_FILE }}" > .env
           echo "TEST_BUILD=true" >> .env
+          if [ -f .github/scripts/filter_app_env.py ]; then python3 .github/scripts/filter_app_env.py .env; fi
           echo ".env file created"
 
       - name: Create Secrets.xcconfig file
@@ -408,6 +409,7 @@ jobs:
             echo "⚠️ .env 파일이 아티팩트에서 복원되지 않았습니다. 재생성합니다."
             echo "${{ secrets.ENV_FILE }}" > .env
             echo "TEST_BUILD=true" >> .env
+            if [ -f .github/scripts/filter_app_env.py ]; then python3 .github/scripts/filter_app_env.py .env; fi
           fi
           echo "✅ .env 파일 확인됨 (크기: $(wc -c < .env) bytes)"
 

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:romrom_fe/models/apis/objects/chat_message.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
-import 'package:romrom_fe/models/app_urls.dart';
 import 'package:romrom_fe/models/location_address.dart';
 import 'package:romrom_fe/services/location_service.dart';
 import 'package:romrom_fe/widgets/common/cached_image.dart';
@@ -14,7 +12,7 @@ import 'package:romrom_fe/utils/location_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// LOCATION 타입 메시지 말풍선
-/// - Static Maps API 이미지 (264w × 176h) — CachedImage로 디스크 캐시 + 인증 헤더
+/// - 서버 정적 지도 이미지 (264w × 176h) — CachedImage로 디스크 캐시 + 로그인 토큰 헤더
 /// - 주소 텍스트 (lat/lng → 역지오코딩)
 /// - "지도에서 보기" 버튼 → 네이버지도 앱 or 웹 폴백
 class ChatLocationBubble extends StatefulWidget {
@@ -28,6 +26,8 @@ class ChatLocationBubble extends StatefulWidget {
 
 class _ChatLocationBubbleState extends State<ChatLocationBubble> {
   String _address = '';
+  // 지도 이미지 요청 값 (준비 전 null)
+  StaticMapImageRequest? _mapImageRequest;
 
   @override
   void initState() {
@@ -41,11 +41,14 @@ class _ChatLocationBubbleState extends State<ChatLocationBubble> {
     if (lat == null || lng == null) return;
 
     final LocationAddress? result = await LocationService().getAddressFromCoordinates(NLatLng(lat, lng));
+    // 주소 조회 뒤에 읽어 재발급된 최신 토큰 사용
+    final mapImageRequest = await LocationService().getStaticMapImageRequest(NLatLng(lat, lng));
     if (!mounted) return;
 
-    if (result != null) {
-      setState(() => _address = LocationUtils.formatAddress(result));
-    }
+    setState(() {
+      _mapImageRequest = mapImageRequest;
+      if (result != null) _address = LocationUtils.formatAddress(result);
+    });
   }
 
   Future<void> _openNaverMap() async {
@@ -119,49 +122,27 @@ class _ChatLocationBubbleState extends State<ChatLocationBubble> {
     );
   }
 
-  /// 정적 지도 URL: 좌표 > 중심·마커 쿼리 (좌표 없으면 null)
-  String? _buildStaticMapUrl() {
-    final lat = widget.message.latitude;
-    final lng = widget.message.longitude;
-    if (lat == null || lng == null) return null;
-
-    return Uri.parse(AppUrls.naverStaticMapApiUrl)
-        .replace(
-          queryParameters: {
-            'w': '528',
-            'h': '352',
-            'center': '$lng,$lat',
-            'level': '15',
-            'markers': 'type:d|size:mid|color:0xFFC300|pos:$lng $lat',
-          },
-        )
-        .toString();
-  }
-
   Widget _buildMapImage(double width) {
-    final mapUrl = _buildStaticMapUrl();
-    final mapErrorWidget = Container(
+    final mapImageRequest = _mapImageRequest;
+    final mapLoadingWidget = Container(
       color: AppColors.secondaryBlack2,
-      child: const Center(child: Icon(Icons.map_outlined, color: AppColors.opacity50White, size: 32)),
+      // 지도 이미지 로딩 중 스피너
+      child: const Center(child: CommonLoadingIndicator()),
     );
-    // NCP API 키 누락 시 지도 에러 위젯 (dotenv.get 예외 방지)
-    final ncpClientId = dotenv.maybeGet('NMF_CLIENT_ID');
-    final ncpClientSecret = dotenv.maybeGet('NMF_CLIENT_SECRET');
-    if (mapUrl == null || ncpClientId == null || ncpClientSecret == null) return mapErrorWidget;
+    if (mapImageRequest == null) return mapLoadingWidget;
 
     return CachedImage(
-      imageUrl: mapUrl,
+      imageUrl: mapImageRequest.url,
       width: width,
       height: 176.h,
       fit: BoxFit.cover,
-      // NCP API 키 헤더 (상수라 캐시 키에 포함하지 않음)
-      httpHeaders: {'x-ncp-apigw-api-key-id': ncpClientId, 'x-ncp-apigw-api-key': ncpClientSecret},
-      placeholder: Container(
+      // 캐시 키는 URL 기준 (토큰이 바뀌어도 재사용)
+      httpHeaders: mapImageRequest.headers,
+      placeholder: mapLoadingWidget,
+      errorWidget: Container(
         color: AppColors.secondaryBlack2,
-        // 지도 이미지 로딩 중 스피너
-        child: const Center(child: CommonLoadingIndicator()),
+        child: const Center(child: Icon(Icons.map_outlined, color: AppColors.opacity50White, size: 32)),
       ),
-      errorWidget: mapErrorWidget,
     );
   }
 }

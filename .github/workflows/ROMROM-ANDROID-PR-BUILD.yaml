@@ -29,6 +29,7 @@ jobs:
         id: create-env
         run: |
           printf "%s\n" "${{ secrets.ENV }}" > .env
+          python3 .github/scripts/filter_app_env.py .env
 
       - name: 키스토어 설정
         id: setup-keystore
