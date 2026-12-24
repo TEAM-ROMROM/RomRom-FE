@@ -1,7 +1,8 @@
-"""빌드용 .env 검사: 허용 키만 남김 > 정리 대상 키는 제거(경고), 목록 밖 키는 빌드 실패.
+"""빌드용 .env 정리: 허용 키만 남김, 앱 코드가 꼭 읽는 키가 없으면 빌드 실패.
 
-값은 출력하지 않고 키 이름만 알림. 사용: python3 filter_app_env.py .env
+값과 제외한 키 이름은 출력하지 않음. 사용: python3 filter_app_env.py .env [lib 폴더]
 """
+import pathlib
 import re
 import sys
 
@@ -15,14 +16,9 @@ ALLOWED_KEYS = {
     "TEST_BUILD", "LOGIN_DEBUG_ENABLE",
 }
 
-# 더 쓰지 않는 값: 있으면 빌드에서 제외
-RETIRED_KEYS = {
-    "APPLE_TEAM_ID", "APPLE_CLIENT_ID", "APPLE_KEY_ID", "APPLE_PRIVATE_KEY", "NMF_CLIENT_SECRET",
-    "FIREBASE_TOKEN", "SECURED_API_SECRET_KEY",
-    "TEST_KAKAO_EMAIL", "TEST_KAKAO_PASSWORD", "TEST_GOOGLE_EMAIL", "TEST_GOOGLE_PASSWORD",
-}
-
 KEY_LINE = re.compile(r"^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=(.*)$")
+# 대체값(fallback) 없는 dotenv.get('KEY') = 꼭 필요한 키
+REQUIRED_KEY_CALL = re.compile(r"""dotenv\.get\(\s*['"]([A-Z0-9_]+)['"]\s*\)""")
 
 
 def is_value_open(value):
@@ -34,8 +30,8 @@ def is_value_open(value):
 
 
 def filter_env(lines):
-    """줄 목록 > (남길 줄, 제거한 키, 목록 밖 키)."""
-    kept, removed, unknown = [], [], []
+    """줄 목록 > (남길 줄, 남긴 키, 제외한 키 개수)."""
+    kept, kept_keys, removed_count = [], set(), 0
     index = 0
     while index < len(lines):
         match = KEY_LINE.match(lines[index])
@@ -53,28 +49,33 @@ def filter_env(lines):
                     break
         if key in ALLOWED_KEYS:
             kept.extend(block)
-        elif key in RETIRED_KEYS:
-            removed.append(key)
+            if value.strip().strip("'\""):
+                kept_keys.add(key)
         else:
-            unknown.append(key)
-    return kept, removed, unknown
+            removed_count += 1
+    return kept, kept_keys, removed_count
 
 
-def main(path):
-    with open(path, encoding="utf-8") as env_file:
-        kept, removed, unknown = filter_env(env_file.read().splitlines())
-    if unknown:
-        print(f"::error::.env 허용 목록 밖 키: {', '.join(sorted(unknown))}")
+def required_keys(source_folder):
+    """앱 코드가 대체값 없이 읽는 키 이름."""
+    found = set()
+    for dart_file in pathlib.Path(source_folder).rglob("*.dart"):
+        found.update(REQUIRED_KEY_CALL.findall(dart_file.read_text(encoding="utf-8")))
+    return found
+
+
+def main(env_path, source_folder="lib"):
+    with open(env_path, encoding="utf-8") as env_file:
+        kept, kept_keys, removed_count = filter_env(env_file.read().splitlines())
+    missing = sorted(required_keys(source_folder) - kept_keys)
+    if missing:
+        print(f"::error::.env 에 필요한 키 없음(또는 허용 목록 밖): {', '.join(missing)}")
         return 1
-    if not kept:
-        print("::error::.env 에 남은 키 없음")
-        return 1
-    with open(path, "w", encoding="utf-8") as env_file:
+    with open(env_path, "w", encoding="utf-8") as env_file:
         env_file.write("\n".join(kept) + "\n")
-    if removed:
-        print(f"::warning::.env 에서 제외한 키: {', '.join(sorted(removed))}")
+    print(f".env 정리: 남긴 키 {len(kept_keys)}개, 제외 {removed_count}개")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(*sys.argv[1:]))

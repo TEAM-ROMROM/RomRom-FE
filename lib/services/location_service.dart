@@ -93,8 +93,8 @@ class LocationService {
   }
 
   /// 정적 지도 이미지 요청: 좌표 > 서버 주소 + 로그인 토큰 헤더 (토큰 없음 > null)
-  Future<StaticMapImageRequest?> getStaticMapImageRequest(NLatLng position) async {
-    final headers = await MapApi().imageRequestHeaders();
+  Future<StaticMapImageRequest?> getStaticMapImageRequest(NLatLng position, {bool shouldReissueToken = false}) async {
+    final headers = await MapApi().imageRequestHeaders(shouldReissueToken: shouldReissueToken);
     if (headers == null) return null;
 
     return (url: MapApi().staticMapUrl(latitude: position.latitude, longitude: position.longitude), headers: headers);

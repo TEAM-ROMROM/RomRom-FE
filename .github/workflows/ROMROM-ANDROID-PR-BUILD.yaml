@@ -28,7 +28,7 @@ jobs:
       - name: 환경 변수 파일 생성
         id: create-env
         run: |
-          printf "%s\n" "${{ secrets.ENV }}" > .env
+          printf "%s\n" "${{ secrets.ENV_FILE }}" > .env
           python3 .github/scripts/filter_app_env.py .env
 
       - name: 키스토어 설정

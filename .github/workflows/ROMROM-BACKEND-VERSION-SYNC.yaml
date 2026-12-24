@@ -103,9 +103,14 @@ jobs:
       # HMAC-SHA256 서명 > 현재 서버 값과 같으면 생략 > 플랫폼 지정 갱신
       - name: 백엔드 플랫폼 최신 버전 갱신
         env:
-          # 버전 갱신 전용 CI 키 (없으면 기존 값)
-          SIGNING_KEY: ${{ secrets.SECURED_API_CI_KEY || secrets.WEB_SMB_PASSWORD }}
+          # 버전 갱신 전용 CI 키
+          SIGNING_KEY: ${{ secrets.SECURED_API_CI_KEY }}
         run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::SECURED_API_CI_KEY 미설정"
+            exit 1
+          fi
+
           PLATFORM="${{ steps.target.outputs.platform }}"
           PLATFORM_UPPER="${{ steps.target.outputs.platform_upper }}"
           VERSION="${{ steps.target.outputs.version }}"

@@ -23,9 +23,11 @@ class MapApi {
   String staticMapUrl({required double latitude, required double longitude}) =>
       '${AppUrls.baseUrl}/api/map/static?latitude=$latitude&longitude=$longitude';
 
-  /// 이미지 요청 헤더 (토큰 없음 > null)
-  Future<Map<String, String>?> imageRequestHeaders() async {
-    final accessToken = await TokenManager().getAccessToken();
+  /// 이미지 요청 헤더 (토큰 없음·재발급 실패 > null), 401 뒤에는 재발급한 토큰 사용
+  Future<Map<String, String>?> imageRequestHeaders({bool shouldReissueToken = false}) async {
+    final accessToken = shouldReissueToken
+        ? await ApiClient.reissueAccessTokenAfterUnauthorized()
+        : await TokenManager().getAccessToken();
     return accessToken == null ? null : {'Authorization': 'Bearer $accessToken'};
   }
 }

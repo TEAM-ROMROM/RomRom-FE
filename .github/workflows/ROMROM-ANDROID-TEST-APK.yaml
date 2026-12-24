@@ -253,7 +253,7 @@ jobs:
         run: |
           echo "${{ secrets.ENV_FILE }}" > .env
           echo "TEST_BUILD=true" >> .env
-          if [ -f .github/scripts/filter_app_env.py ]; then python3 .github/scripts/filter_app_env.py .env; fi
+          if [ ! -f .github/scripts/filter_app_env.py ]; then echo "::error::main 을 병합한 뒤 다시 빌드해 주세요"; exit 1; fi; python3 .github/scripts/filter_app_env.py .env
           echo ".env file created"
 
       # Keystore와 key.properties 설정

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart' show HttpExceptionWithStatus;
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:romrom_fe/models/apis/objects/chat_message.dart';
@@ -28,11 +29,43 @@ class _ChatLocationBubbleState extends State<ChatLocationBubble> {
   String _address = '';
   // 지도 이미지 요청 값 (준비 전 null)
   StaticMapImageRequest? _mapImageRequest;
+  // 로그인 토큰이 없어 지도를 요청할 수 없음 > 지도 아이콘
+  bool _isMapImageUnavailable = false;
+  // 401 뒤 토큰 재발급 재요청은 1회만
+  bool _hasRetriedMapImage = false;
 
   @override
   void initState() {
     super.initState();
+    // 지도와 주소는 서로 기다리지 않음
+    _loadMapImageRequest();
     _fetchAddress();
+  }
+
+  Future<void> _loadMapImageRequest({bool shouldReissueToken = false}) async {
+    final lat = widget.message.latitude;
+    final lng = widget.message.longitude;
+    if (lat == null || lng == null) return;
+
+    final mapImageRequest = await LocationService().getStaticMapImageRequest(
+      NLatLng(lat, lng),
+      shouldReissueToken: shouldReissueToken,
+    );
+    if (!mounted) return;
+
+    setState(() {
+      _mapImageRequest = mapImageRequest;
+      _isMapImageUnavailable = mapImageRequest == null;
+    });
+  }
+
+  // 만료 토큰(401) > 재발급 후 한 번만 다시 요청
+  void _onMapImageLoadError(Object error) {
+    final isUnauthorized = error is HttpExceptionWithStatus && error.statusCode == 401;
+    if (!isUnauthorized || _hasRetriedMapImage || !mounted) return;
+
+    _hasRetriedMapImage = true;
+    _loadMapImageRequest(shouldReissueToken: true);
   }
 
   Future<void> _fetchAddress() async {
@@ -41,14 +74,9 @@ class _ChatLocationBubbleState extends State<ChatLocationBubble> {
     if (lat == null || lng == null) return;
 
     final LocationAddress? result = await LocationService().getAddressFromCoordinates(NLatLng(lat, lng));
-    // 주소 조회 뒤에 읽어 재발급된 최신 토큰 사용
-    final mapImageRequest = await LocationService().getStaticMapImageRequest(NLatLng(lat, lng));
-    if (!mounted) return;
+    if (!mounted || result == null) return;
 
-    setState(() {
-      _mapImageRequest = mapImageRequest;
-      if (result != null) _address = LocationUtils.formatAddress(result);
-    });
+    setState(() => _address = LocationUtils.formatAddress(result));
   }
 
   Future<void> _openNaverMap() async {
@@ -129,20 +157,23 @@ class _ChatLocationBubbleState extends State<ChatLocationBubble> {
       // 지도 이미지 로딩 중 스피너
       child: const Center(child: CommonLoadingIndicator()),
     );
-    if (mapImageRequest == null) return mapLoadingWidget;
+    final mapErrorWidget = Container(
+      color: AppColors.secondaryBlack2,
+      child: const Center(child: Icon(Icons.map_outlined, color: AppColors.opacity50White, size: 32)),
+    );
+    if (mapImageRequest == null) return _isMapImageUnavailable ? mapErrorWidget : mapLoadingWidget;
 
     return CachedImage(
+      // 재요청 때 새 위젯으로 다시 받음 (캐시 키는 URL 기준)
+      key: ValueKey(_hasRetriedMapImage),
       imageUrl: mapImageRequest.url,
       width: width,
       height: 176.h,
       fit: BoxFit.cover,
-      // 캐시 키는 URL 기준 (토큰이 바뀌어도 재사용)
       httpHeaders: mapImageRequest.headers,
+      onLoadError: _onMapImageLoadError,
       placeholder: mapLoadingWidget,
-      errorWidget: Container(
-        color: AppColors.secondaryBlack2,
-        child: const Center(child: Icon(Icons.map_outlined, color: AppColors.opacity50White, size: 32)),
-      ),
+      errorWidget: mapErrorWidget,
     );
   }
 }

@@ -181,6 +181,16 @@ class ApiClient {
     return accessToken;
   }
 
+  /// ApiClient 를 거치지 않는 요청(이미지)이 401 > 재발급 후 새 토큰 (실패 > null)
+  static Future<String?> reissueAccessTokenAfterUnauthorized() async {
+    try {
+      return await _resolveRetryAccessToken(await _tokenManager.getAccessToken());
+    } catch (error) {
+      debugPrint('이미지 요청용 토큰 재발급 실패: ${LogMasking.describeErrorForLog(error)}');
+      return null;
+    }
+  }
+
   /// 401 재시도 토큰: 다른 요청이 이미 재발급했으면 저장 토큰 / 아니면 재발급 후 새 토큰 (실패 시 예외)
   static Future<String?> _resolveRetryAccessToken(String? sentAccessToken) async {
     final storedAccessToken = await _tokenManager.getAccessToken();
