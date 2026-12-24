@@ -37,7 +37,7 @@ class GoogleAuthService {
   }
 
   /// 구글 로그인
-  Future<bool> logInWithGoogle({LoginAttempt? attempt}) async {
+  Future<bool> logInWithGoogle({required LoginAttempt attempt}) async {
     try {
       // 구글로 로그인 진행
       final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
@@ -50,7 +50,7 @@ class GoogleAuthService {
           await googleUser.authorizationClient.authorizeScopes(['email', 'profile']);
       final String accessToken = authorization.accessToken;
 
-      if (!(attempt?.claim() ?? true)) return false; // 다른 시도가 처리 중
+      if (!attempt.claim()) return false; // 다른 시도가 처리 중
 
       debugPrint('구글로 로그인 성공');
 

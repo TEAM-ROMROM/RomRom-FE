@@ -35,7 +35,7 @@ class AppleAuthService {
   }
 
   /// 애플 로그인
-  Future<bool> logInWithApple({LoginAttempt? attempt}) async {
+  Future<bool> logInWithApple({required LoginAttempt attempt}) async {
     try {
       final rawNonce = _generateNonce();
       final nonce = _sha256ofString(rawNonce);
@@ -45,7 +45,7 @@ class AppleAuthService {
         nonce: nonce,
       );
 
-      if (!(attempt?.claim() ?? true)) return false; // 다른 시도가 처리 중
+      if (!attempt.claim()) return false; // 다른 시도가 처리 중
 
       final identityToken = appleCredential.identityToken;
       if (identityToken == null) {

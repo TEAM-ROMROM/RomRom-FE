@@ -69,6 +69,13 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
     if (route != null && route.isActive) route.navigator?.removeRoute(route);
   }
 
+  /// 이 시도의 결과를 반영할 때만 로딩을 닫고 true
+  bool _hideLoadingFor(LoginAttempt attempt) {
+    if (!_attemptGate.shouldHandle(attempt)) return false;
+    _hideLoading();
+    return true;
+  }
+
   Future<void> handleLogin(BuildContext context) async {
     final attempt = _attemptGate.start();
     if (attempt == null) return; // 이미 로그인 중이면 무시
@@ -99,11 +106,8 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
           break;
       }
 
-      if (!_attemptGate.shouldHandle(attempt)) return; // 밀려난 시도
-
-      // 로딩 오버레이 닫기 (화면이 사라진 경우 포함: 로딩 창은 루트에 남음)
-      _hideLoading();
-      if (!mounted) return;
+      // 밀려난 시도 제외, 로딩 닫기 (화면이 사라진 경우 포함: 로딩 창은 루트에 남음)
+      if (!_hideLoadingFor(attempt) || !mounted) return;
 
       if (isSuccess) {
         var userInfo = UserInfo();
@@ -142,8 +146,7 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
       }
     } on AccountSuspendedException catch (e) {
       // 정지된 계정: 로딩 닫고 제재 안내 화면으로 이동
-      if (!_attemptGate.shouldHandle(attempt)) return;
-      _hideLoading();
+      if (!_hideLoadingFor(attempt)) return;
       if (context.mounted) {
         context.navigateTo(
           screen: AccountSuspendedScreen(suspendReason: e.suspendReason, suspendedUntil: e.suspendedUntil),
@@ -152,8 +155,7 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
       }
     } on EmailAlreadyRegisteredException catch (e) {
       // 이메일 중복 가입: 로딩 닫고 기존 가입 플랫폼 안내 모달 표시
-      if (!_attemptGate.shouldHandle(attempt)) return;
-      _hideLoading();
+      if (!_hideLoadingFor(attempt)) return;
       if (context.mounted) {
         await CommonModal.error(
           context: context,
@@ -163,8 +165,7 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
       }
     } catch (e) {
       debugPrint("로그인 처리 중 오류: $e");
-      if (!_attemptGate.shouldHandle(attempt)) return;
-      _hideLoading();
+      if (!_hideLoadingFor(attempt)) return;
       if (context.mounted) {
         CommonSnackBar.show(context: context, message: '로그인에 실패했습니다. 다시 시도해 주세요.', type: SnackBarType.error);
       }
