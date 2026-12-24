@@ -18,6 +18,16 @@ on:
           - testflight_only
           - appstore_prepare
           - appstore_submit
+      runner:
+        description: "이번 실행의 빌드 러너 (비우면 xcode-27). xcode-27 을 못 받으면 macos-26"
+        required: false
+        default: ""
+        type: string
+      xcode_version:
+        description: "이번 실행의 Xcode (비우면 27.2). macos-26 이면 26.6"
+        required: false
+        default: ""
+        type: string
       whats_new_override:
         description: "이번 실행만 App Store '새로운 기능' 문구를 이 값으로 (비우면 env STORE_WHATS_NEW_OVERRIDE 사용)"
         required: false
@@ -26,7 +36,7 @@ on:
 
 env:
   FLUTTER_VERSION: "3.38.9"
-  XCODE_VERSION: "27.2"
+  XCODE_VERSION: ${{ github.event.inputs.xcode_version || '27.2' }}
   PROJECT_TYPE: "flutter"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # 배포 모드 결정 (우선순위: 수동 dispatch input > repo variable IOS_DEPLOY_MODE > 폴백 testflight_only)
@@ -43,7 +53,7 @@ env:
 jobs:
   prepare-build:
     name: 환경 설정 및 준비
-    runs-on: xcode-27
+    runs-on: ${{ github.event.inputs.runner || 'xcode-27' }}
     # CHANGELOG 워크플로우가 성공한 경우에만 실행
     if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name != 'workflow_run' }}
 
@@ -75,6 +85,16 @@ jobs:
           echo "${{ secrets.ENV_FILE }}" > .env
           python3 .github/scripts/filter_app_env.py .env
           echo ".env file created"
+
+      # 공개 값은 .github/config/public.env 가 원본 (Secret 과 다르면 실패)
+      - name: Merge public app settings
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" merge ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+
+      # 열리지 않는 서버 주소로는 스토어 빌드를 시작하지 않음
+      - name: Check app addresses
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-urls ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
 
       - name: Create Secrets.xcconfig file
         run: |
@@ -216,7 +236,7 @@ jobs:
 
   build-ios:
     name: iOS 앱 빌드
-    runs-on: xcode-27
+    runs-on: ${{ github.event.inputs.runner || 'xcode-27' }}
     needs: prepare-build
 
     steps:
@@ -282,6 +302,16 @@ jobs:
           else
             echo "✅ 프로덕션 빌드: TEST_BUILD flag 없음 (정상)"
           fi
+
+      # 공개 값은 .github/config/public.env 가 원본 (Secret 과 다르면 실패)
+      - name: Merge public app settings
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" merge ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+
+      # 열리지 않는 서버 주소로는 스토어 빌드를 시작하지 않음
+      - name: Check app addresses
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-urls ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -400,6 +430,13 @@ jobs:
             -exportPath build/ipa \
             -exportOptionsPlist ExportOptions.plist
 
+      # 앱 안의 주소와 이번 릴리스 이슈의 커밋 확인 (제출 전)
+      - name: Check the built app before submission
+        run: |
+          APP=$(ls ios/build/ipa/*.ipa | head -n 1)
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" verify-artifact "$APP" ".env" --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/store_build_guard.py" check-issues --public "$GITHUB_WORKSPACE/.github/config/public.env" --config "$GITHUB_WORKSPACE/.github/config/store-guard.json"
+
       # IPA 파일을 아티팩트로 업로드
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
@@ -410,7 +447,7 @@ jobs:
 
   deploy-testflight:
     name: TestFlight 배포
-    runs-on: xcode-27
+    runs-on: macos-26  # IPA 업로드만 하므로 Xcode 27 러너를 기다리지 않음
     needs: [prepare-build, build-ios]
 
     steps:
@@ -720,3 +757,25 @@ jobs:
         run: |
           echo "❌ iOS 배포 실패! (모드: ${{ env.DEPLOY_MODE }})"
           echo "로그를 확인해주세요."
+
+  # 러너를 못 받은 job 은 로그가 비어 있어, 다시 실행할 값을 알려 줌
+  runner-help:
+    name: Explain a missing runner
+    needs: [prepare-build, build-ios, deploy-testflight]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Explain
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/ios_runner_help.py
