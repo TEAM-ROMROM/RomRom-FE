@@ -20,6 +20,7 @@ import 'package:romrom_fe/screens/item_detail_description_screen.dart';
 import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/utils/list_ad_placement.dart';
+import 'package:romrom_fe/utils/paged_list_rules.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/enums/item_condition.dart';
 import 'package:romrom_fe/widgets/item_detail_condition_tag.dart';
@@ -101,7 +102,16 @@ class _MyLikeListScreenState extends ConsumerState<MyLikeListScreen> {
             ..clear()
             ..addAll(likeItems);
         } else {
-          _items.addAll(likeItems);
+          // offset 페이징: 그 사이 좋아요가 늘면 앞 페이지 물품이 다시 옴 > ID 중복 제외
+          // ID 없는 물품(unknown_)은 제외 대상 아님
+          final merged = appendUniqueById(
+            current: _items,
+            next: likeItems,
+            idOf: (item) => item.itemId.startsWith('unknown_') ? null : item.itemId,
+          );
+          _items
+            ..clear()
+            ..addAll(merged);
         }
 
         // 다음에 요청할 페이지

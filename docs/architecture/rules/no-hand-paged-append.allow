@@ -1,4 +1,3 @@
 # no-hand-paged-append freeze list: lines can only be removed, never added
 # Remove a file from this list once it is fixed (the rule test flags leftover lines)
 lib/providers/home_feed_provider.dart
-lib/screens/my_page/my_like_list_screen.dart
