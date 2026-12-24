@@ -9,7 +9,6 @@ import 'package:romrom_fe/models/apis/responses/app_version_response.dart';
 import 'package:romrom_fe/models/app_urls.dart';
 import 'package:romrom_fe/utils/app_version_comparison.dart';
 import 'package:romrom_fe/utils/log_http_client_interceptor.dart';
-import 'package:romrom_fe/utils/secured_api_utils.dart';
 
 class AppVersionApi {
   static final AppVersionApi _instance = AppVersionApi._internal();
@@ -22,14 +21,12 @@ class AppVersionApi {
 
   /// 앱 버전 체크 API
   /// `POST /api/app/version/check`
-  /// @SecuredApi (HMAC + Timestamp) 인증, JWT 불필요
+  /// 인증 불필요 (읽기 전용)
   Future<AppVersionResponse?> getAppVersion() async {
     final String url = '${AppUrls.baseUrl}/api/app/version/check';
 
     try {
-      final securedHeaders = SecuredApiUtils.generateHeaders();
-
-      final response = await _client.post(Uri.parse(url), headers: securedHeaders);
+      final response = await _client.post(Uri.parse(url));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final Map<String, dynamic> json = jsonDecode(response.body);

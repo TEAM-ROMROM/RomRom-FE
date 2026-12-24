@@ -47,19 +47,10 @@ class AuthService {
   /// 회원 탈퇴 처리 메소드 (사유 선택, 진행 중 거래는 서버가 자동 취소)
   /// 성공 시 true, 실패 시 false 반환 (화면 이동은 호출부에서 처리)
   Future<bool> deleteAccount({MemberWithdrawalReason? withdrawalReason, String? withdrawalReasonDetail}) async {
-    final isSuccess = await MemberApi().deleteMember(
-      withdrawalReason: withdrawalReason,
-      withdrawalReasonDetail: withdrawalReasonDetail,
-    );
-    if (!isSuccess) return false;
-
-    // 탈퇴 성공 즉시 HeartbeatManager 중지 (Apple 재인증 시 앱 복귀로 인한 403 방지)
-    HeartbeatManager.instance.stop();
-
     final String? platform = await LoginPlatformManager().getLoginPlatform();
 
-    // Apple: 탈퇴 전 반드시 Apple 토큰 취소 (Apple 정책 필수)
-    // 실패해도 로컬 탈퇴 처리는 계속 진행
+    // Apple: 토큰 취소 (Apple 정책 필수). 서버 탈퇴 뒤에는 로그인 토큰이 막히므로 먼저 호출
+    // 실패해도 탈퇴는 계속 진행
     if (platform == LoginPlatforms.apple.platformName) {
       try {
         await AppleAuthService().revokeAppleToken();
@@ -67,6 +58,15 @@ class AuthService {
         debugPrint('Apple 토큰 취소 실패 (탈퇴 처리는 계속): $e');
       }
     }
+
+    final isSuccess = await MemberApi().deleteMember(
+      withdrawalReason: withdrawalReason,
+      withdrawalReasonDetail: withdrawalReasonDetail,
+    );
+    if (!isSuccess) return false;
+
+    // 탈퇴 성공 즉시 HeartbeatManager 중지 (탈퇴 계정 호출로 인한 403 방지)
+    HeartbeatManager.instance.stop();
 
     // Firebase 계정 삭제 (signOut 전에 수행해야 함)
     try {

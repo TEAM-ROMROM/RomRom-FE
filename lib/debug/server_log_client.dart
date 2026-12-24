@@ -64,6 +64,12 @@ class ServerLogClient {
   Future<void> _doConnect() async {
     disconnect(permanent: false);
 
+    // 서명 키 없음(배포 설정 기본) > 연결 시도·재연결 없음
+    if (!SecuredApiUtils.isAvailable) {
+      _addSystemLog('[서버 로그] 사용 안 함 (서버 기본 비활성)');
+      return;
+    }
+
     try {
       // 핸드셰이크 헤더에 HMAC 서명 첨부 (BE HmacLogHandshakeInterceptor가 검증)
       final headers = SecuredApiUtils.generateHeaders();
