@@ -1,0 +1,5 @@
+description=Geolocator 직접 좌표 조회 금지 (시간 상한이 있는 LocationService·GpsLocationVerifier 사용) (#1055)
+paths=lib/
+extensions=.dart
+exclude=lib/services/location_service.dart,lib/services/gps_location_verifier.dart
+pattern=Geolocator\.(?:getCurrentPosition|getPositionStream)\(
