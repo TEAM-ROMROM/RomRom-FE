@@ -99,10 +99,11 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
           break;
       }
 
-      if (!mounted || !_attemptGate.shouldHandle(attempt)) return; // 화면 종료 또는 밀려난 시도
+      if (!_attemptGate.shouldHandle(attempt)) return; // 밀려난 시도
 
-      // 로딩 오버레이 닫기
+      // 로딩 오버레이 닫기 (화면이 사라진 경우 포함: 로딩 창은 루트에 남음)
       _hideLoading();
+      if (!mounted) return;
 
       if (isSuccess) {
         var userInfo = UserInfo();
