@@ -1,11 +1,35 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T22:36:42Z",
-    "currentVersion": "1.10.184",
-    "totalReleases": 142,
+    "lastUpdated": "2026-12-24T03:09:58Z",
+    "currentVersion": "1.10.190",
+    "totalReleases": 143,
     "projectType": "flutter"
   },
   "releases": [
+    {
+      "version": "1.10.190",
+      "project_type": "flutter",
+      "date": "2026-12-24",
+      "pr_number": 1113,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **버그 수정**\n  * 채팅에서 주고받은 위치의 지도가 주소를 기다리지 않고 바로 떠요.\n  * 좋아요 목록에서 같은 물품이 두 번 보이던 문제를 고쳤어요.\n  * 위치정보 약관의 현재 보관 기간 문구를 실제와 맞게 고쳤어요.\n\n* **기타**\n  * 내부 정리",
+      "parsed_changes": {
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "채팅에서 주고받은 위치의 지도가 주소를 기다리지 않고 바로 떠요.",
+            "좋아요 목록에서 같은 물품이 두 번 보이던 문제를 고쳤어요.",
+            "위치정보 약관의 현재 보관 기간 문구를 실제와 맞게 고쳤어요."
+          ]
+        },
+        "기타": {
+          "title": "기타",
+          "items": [
+            "내부 정리"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "1.10.184",
       "project_type": "flutter",
