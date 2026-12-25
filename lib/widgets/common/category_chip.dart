@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:romrom_fe/models/app_motion.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
+import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class CategoryChip extends StatelessWidget {
@@ -50,7 +51,8 @@ class CategoryChip extends StatelessWidget {
         SizedBox(
           width: 80.w,
           child: Text(
-            label,
+            // 낱말 중간 줄바꿈 방지, '/' 뒤에서만 나눔
+            label.split('/').map((word) => word.noBreak).join('/\u200B'),
             style: CustomTextStyles.p2,
             textAlign: TextAlign.center,
             maxLines: 2,

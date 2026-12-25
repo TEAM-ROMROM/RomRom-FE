@@ -111,12 +111,12 @@ class ChatTradeSystemMessage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              text,
+              text.noBreak,
               style: CustomTextStyles.p3.copyWith(fontSize: 13.sp, color: AppColors.primaryYellow),
             ),
             SizedBox(height: 8.h),
             Text(
-              subText,
+              subText.noBreak,
               style: CustomTextStyles.p3.copyWith(
                 fontWeight: FontWeight.w400,
                 color: AppColors.primaryYellow,
@@ -150,12 +150,13 @@ class ChatTradeSystemMessage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isMine ? '$opponentNickname님에게 교환 완료를 요청했습니다.' : '$opponentNickname님이 교환 완료를 요청했습니다.',
+              (isMine ? '$opponentNickname님에게 교환 완료를 요청했습니다.' : '$opponentNickname님이 교환 완료를 요청했습니다.').noBreak,
               style: CustomTextStyles.p3.copyWith(fontSize: 13.sp, color: AppColors.primaryYellow),
             ),
             SizedBox(height: 8.h),
             Text(
-              isMine ? '상대방이 확인하면 교환이 완료되고, 서로 후기를 남길 수 있어요.' : '교환한 물품이 맞는지 확인해주세요. 확인 버튼을 누르면 거래가 최종 성사 됩니다.',
+              (isMine ? '상대방이 확인하면 교환이 완료되고, 서로 후기를 남길 수 있어요.' : '교환한 물품이 맞는지 확인해주세요. 확인 버튼을 누르면 거래가 최종 성사 됩니다.')
+                  .noBreak,
               style: CustomTextStyles.p3.copyWith(
                 fontWeight: FontWeight.w400,
                 color: AppColors.primaryYellow,
