@@ -44,7 +44,6 @@ class MemberApi {
       isAuthRequired: true,
       onSuccess: (responseData) {
         debugPrint('이용약관 동의 저장 성공');
-        debugPrint('Response: $responseData');
         isSuccess = true;
       },
     );
