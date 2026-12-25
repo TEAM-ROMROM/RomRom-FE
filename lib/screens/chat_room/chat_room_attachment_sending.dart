@@ -37,7 +37,7 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
     }
   }
 
-  /// 업로드 중 버블 표시 > webp 압축·업로드 > 이미지 메시지 전송 (업로드 실패 시 버블 제거·안내, 전송 실패는 실패 말풍선)
+  /// 업로드 중 버블 표시 > webp 압축·업로드 > 이미지 메시지 전송 (업로드 실패 시 버블 제거·안내, 전송 실패는 실패 말풍선, 방을 나갔으면 전송 후 보관)
   Future<void> _uploadAndSendImages(List<XFile> images) async {
     final localId = buildLocalMessageId(prefix: uploadingMessageIdPrefix);
     setState(() {
@@ -57,11 +57,15 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
     });
     _scrollToBottom();
 
+    final uploadingMessage = _messages.first;
     try {
       final imageRepository = ref.read(imageRepositoryProvider);
       final compressed = await Future.wait(images.map(ImageCompressor.toWebp));
       final uploadedImageUrls = await imageRepository.uploadImages(compressed);
-      if (!mounted) return;
+      if (!mounted) {
+        _sendImageAfterLeaving(uploadingMessage, uploadedImageUrls);
+        return;
+      }
       _removeUploadingBubble(localId);
       if (uploadedImageUrls.isEmpty) {
         CommonSnackBar.show(context: context, message: '이미지 업로드 실패', type: SnackBarType.error);
@@ -73,6 +77,17 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
       _removeUploadingBubble(localId);
       _showErrorSnackBar(e);
     }
+  }
+
+  /// 업로드 중에 방을 나감 > 그대로 전송, 확정 전이므로 보관 (다시 들어왔을 때 서버에 없으면 실패 표시)
+  void _sendImageAfterLeaving(ChatMessage uploadingMessage, List<String> imageUrls) {
+    if (imageUrls.isEmpty) return;
+    final message = uploadingMessage.copyWith(
+      chatMessageId: buildLocalMessageId(prefix: localMessageIdPrefix),
+      imageUrls: imageUrls,
+    );
+    _trySendOverWebSocket(message);
+    ChatUnsentMessageStore.instance.add(widget.chatRoomId, [message]);
   }
 
   void _removeUploadingBubble(String localId) {

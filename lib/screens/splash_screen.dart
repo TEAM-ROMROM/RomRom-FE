@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:romrom_fe/services/logout_device_release.dart';
 import 'package:romrom_fe/utils/installed_app_version.dart';
 import 'package:romrom_fe/models/app_motion.dart';
 import 'package:romrom_fe/enums/login_platforms.dart';
@@ -273,6 +274,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
     final tokenManager = TokenManager();
     final String? refreshToken = await tokenManager.getRefreshToken();
 
+    // 오프라인 로그아웃으로 남은 푸시 토큰 삭제 (로그인 상태가 아니어도)
+    if (refreshToken == null) unawaited(retryPendingPushTokenDeletion());
     if (refreshToken == null) return const LoginScreen();
 
     switch (await authRepository.tryRefreshAccessToken()) {
