@@ -30,8 +30,12 @@ class AppTheme {
 
 /// 커스텀 텍스트 스타일 (Figma 디자인)
 class CustomTextStyles {
+  // RichText·AnimatedDefaultTextStyle 은 테마 글꼴을 물려받지 않음
+  static final String _fontFamilyName = FontFamily.pretendard.fontName;
+
   /// h1 : 24px, semibold
   static TextStyle h1 = TextStyle(
+    fontFamily: _fontFamilyName,
     fontWeight: FontWeight.w600,
     fontSize: 24.sp,
     height: 1,
@@ -41,6 +45,7 @@ class CustomTextStyles {
 
   /// h2 : 20px, medium
   static TextStyle h2 = TextStyle(
+    fontFamily: _fontFamilyName,
     fontWeight: FontWeight.w500,
     fontSize: 20.sp,
     height: 1,
@@ -50,6 +55,7 @@ class CustomTextStyles {
 
   /// h3 : 18px, medium
   static TextStyle h3 = TextStyle(
+    fontFamily: _fontFamilyName,
     fontWeight: FontWeight.w500,
     fontSize: 18.sp,
     height: 1,
@@ -59,6 +65,7 @@ class CustomTextStyles {
 
   /// p1 : 16px, bold
   static TextStyle p1 = TextStyle(
+    fontFamily: _fontFamilyName,
     fontWeight: FontWeight.w700,
     fontSize: 16.sp,
     height: 1,
@@ -68,6 +75,7 @@ class CustomTextStyles {
 
   /// p2 : 14px, medium
   static TextStyle p2 = TextStyle(
+    fontFamily: _fontFamilyName,
     fontWeight: FontWeight.w500,
     fontSize: 14.sp,
     height: 1,
@@ -77,6 +85,7 @@ class CustomTextStyles {
 
   /// p3 : 12px, semi-bold
   static TextStyle p3 = TextStyle(
+    fontFamily: _fontFamilyName,
     fontWeight: FontWeight.w600,
     fontSize: 12.sp,
     height: 1,
@@ -86,6 +95,7 @@ class CustomTextStyles {
 
   /// p4 : 10px, regular
   static TextStyle p4 = TextStyle(
+    fontFamily: _fontFamilyName,
     fontWeight: FontWeight.w400,
     fontSize: 10.sp,
     height: 1,
