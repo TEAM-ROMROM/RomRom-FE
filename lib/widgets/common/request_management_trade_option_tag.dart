@@ -20,7 +20,7 @@ class RequestManagementTradeOptionTag extends StatelessWidget {
       alignment: Alignment.center,
       borderRadius: 100.r,
       backgroundColor: AppColors.secondaryBlack2,
-      padding: EdgeInsets.fromLTRB(18.w, 6, 18.w, 7),
+      padding: EdgeInsets.fromLTRB(6.w, 6, 6.w, 7),
       textStyle: CustomTextStyles.p3.copyWith(fontSize: 10.sp),
     );
   }

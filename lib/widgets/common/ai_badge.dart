@@ -11,7 +11,6 @@ class AiBadgeWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 21.w,
       padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(4.r),
