@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 import 'package:romrom_fe/enums/storage_keys.dart';
 import 'package:romrom_fe/models/location_address.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,7 +40,7 @@ class SharedPreferencesAddressLookupPersistentStore implements AddressLookupPers
       if (encodedAddresses == null) return const [];
       return (jsonDecode(encodedAddresses) as List<dynamic>).map(_toAddressEntry).toList();
     } catch (error) {
-      debugPrint('[address lookup] persisted load failed : $error');
+      debugPrint('[address lookup] persisted load failed : ${LogMasking.describeErrorForLog(error)}');
       return const [];
     }
   }
@@ -53,7 +54,7 @@ class SharedPreferencesAddressLookupPersistentStore implements AddressLookupPers
       ]);
       await preferences.setString(StorageKeys.addressLookupCache.key, encodedAddresses);
     } catch (error) {
-      debugPrint('[address lookup] persisted save failed : $error');
+      debugPrint('[address lookup] persisted save failed : ${LogMasking.describeErrorForLog(error)}');
     }
   }
 

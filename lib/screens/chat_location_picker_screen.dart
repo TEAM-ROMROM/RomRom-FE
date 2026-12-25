@@ -17,6 +17,9 @@ import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/common/current_location_button.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
+import 'package:romrom_fe/widgets/common/address_lookup_failure_notice.dart';
+import 'package:romrom_fe/widgets/common/overseas_location_notice.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 import 'package:shadex/shadex.dart';
 
 /// 채팅 위치 보내기 - 위치 선택 화면
@@ -35,6 +38,9 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
   LocationAddress? _selectedAddress;
   final Completer<NaverMapController> _mapControllerCompleter = Completer();
   bool _isSending = false;
+  // 마지막 주소 조회 실패 (null: 성공 또는 주소 없음), 늦게 끝난 이전 조회는 순번으로 버림
+  Object? _addressLookupError;
+  int _addressLookupSequence = 0;
 
   @override
   void initState() {
@@ -69,14 +75,24 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
     await _updateAddress(LocationService.fallbackPosition);
   }
 
+  /// 좌표 > 주소 조회 > 화면 반영 (실패는 안내와 다시 시도)
   Future<void> _updateAddress(NLatLng position) async {
-    final address = await _locationService.getAddressFromCoordinates(position);
-    if (address != null && mounted) {
-      setState(() {
-        _selectedPosition = position;
-        _selectedAddress = address;
-      });
+    final sequence = ++_addressLookupSequence;
+    LocationAddress? address;
+    Object? lookupError;
+    try {
+      address = await _locationService.getAddressOrThrow(position);
+    } catch (error) {
+      debugPrint('[location screen] address lookup failed : ${LogMasking.describeErrorForLog(error)}');
+      lookupError = error;
     }
+    if (!mounted || sequence != _addressLookupSequence) return;
+    // 실패·주소 없음(국외) > 주소를 비워 직전 위치가 전송되지 않게
+    setState(() {
+      _selectedPosition = position;
+      _selectedAddress = address;
+      _addressLookupError = lookupError;
+    });
   }
 
   Future<void> _onSend() async {
@@ -143,30 +159,52 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
                     ),
                   ),
                 ),
-                // 위치 주소 텍스트
-                Positioned(
-                  bottom: BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,
-                  left: 24.w,
-                  right: 24.w,
-                  child: Center(
-                    child: IntrinsicWidth(
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondaryBlack2,
-                          borderRadius: BorderRadius.circular(100.r),
-                        ),
-                        child: Text(
-                          _selectedAddress != null ? LocationUtils.formatAddress(_selectedAddress!) : '위치 정보 불러오는 중...',
-                          style: CustomTextStyles.p2,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
+                // 주소 조회 실패 안내 (주소 텍스트 자리)
+                if (_addressLookupError != null)
+                  Positioned(
+                    bottom:
+                        BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,
+                    left: 24.w,
+                    right: 24.w,
+                    child: AddressLookupFailureNotice(onRetry: () => _updateAddress(_selectedPosition!)),
+                  ),
+                // 해외 좌표 안내 (조회는 됐지만 주소가 없는 경우)
+                if (_addressLookupError == null && _selectedPosition != null && _selectedAddress == null)
+                  Positioned(
+                    bottom:
+                        BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,
+                    left: 24.w,
+                    right: 24.w,
+                    child: const OverseasLocationNotice(message: '국내 위치만 보낼 수 있어요'),
+                  ),
+                // 위치 주소 텍스트 (첫 조회 전에는 불러오는 중)
+                if (_addressLookupError == null && (_selectedPosition == null || _selectedAddress != null))
+                  Positioned(
+                    bottom:
+                        BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,
+                    left: 24.w,
+                    right: 24.w,
+                    child: Center(
+                      child: IntrinsicWidth(
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                          decoration: BoxDecoration(
+                            color: AppColors.secondaryBlack2,
+                            borderRadius: BorderRadius.circular(100.r),
+                          ),
+                          child: Text(
+                            _selectedAddress != null
+                                ? LocationUtils.formatAddress(_selectedAddress!)
+                                : '위치 정보 불러오는 중...',
+                            style: CustomTextStyles.p2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
                 // 보내기 버튼
                 Positioned(
                   left: 24.w,
