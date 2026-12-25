@@ -31,7 +31,7 @@ class GoogleAuthService {
       // 로그인 플랫폼(Google) 저장
       LoginPlatformManager().saveLoginPlatform(LoginPlatforms.google.platformName);
     } catch (error) {
-      debugPrint('사용자 정보 요청 실패: $error');
+      debugPrint('사용자 정보 요청 실패: ${LogMasking.describeErrorForLog(error)}');
     }
   }
 
@@ -82,10 +82,10 @@ class GoogleAuthService {
         debugPrint('Firebase 이메일 중복 감지: ${LogMasking.maskEmail(e.email)}');
         throw EmailAlreadyRegisteredException(registeredSocialPlatform: '');
       }
-      debugPrint('구글로 로그인 실패: $e');
+      debugPrint('구글로 로그인 실패: ${LogMasking.describeErrorForLog(e)}');
       rethrow; // 실패는 위로 전파 → LoginButton에서 SnackBar 표시
     } catch (error) {
-      debugPrint('구글로 로그인 실패: $error');
+      debugPrint('구글로 로그인 실패: ${LogMasking.describeErrorForLog(error)}');
       // google_sign_in 7.x: 사용자 취소 시 GoogleSignInException(code: canceled) 발생
       if (error is GoogleSignInException && error.code == GoogleSignInExceptionCode.canceled) {
         return false; // 사용자 취소는 조용히 처리
@@ -107,7 +107,7 @@ class GoogleAuthService {
       // 로그인 플랫폼 정보 삭제
       await LoginPlatformManager().deleteLoginPlatform();
     } catch (error) {
-      debugPrint('구글 로그아웃 실패: $error');
+      debugPrint('구글 로그아웃 실패: ${LogMasking.describeErrorForLog(error)}');
     }
   }
 }

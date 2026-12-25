@@ -29,6 +29,7 @@ import 'package:romrom_fe/widgets/common/app_pressable.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 
 /// 로그인 버튼
 class LoginButton extends ConsumerStatefulWidget {
@@ -164,7 +165,7 @@ class _LoginButtonState extends ConsumerState<LoginButton> {
         );
       }
     } catch (e) {
-      debugPrint("로그인 처리 중 오류: $e");
+      debugPrint("로그인 처리 중 오류: ${LogMasking.describeErrorForLog(e)}");
       if (!_hideLoadingFor(attempt)) return;
       if (context.mounted) {
         CommonSnackBar.show(context: context, message: '로그인에 실패했습니다. 다시 시도해 주세요.', type: SnackBarType.error);

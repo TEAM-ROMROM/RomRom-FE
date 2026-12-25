@@ -33,7 +33,7 @@ class KakaoAuthService {
       // 로그인 플랫폼 저장
       LoginPlatformManager().saveLoginPlatform(LoginPlatforms.kakao.platformName);
     } catch (error) {
-      debugPrint('사용자 정보 요청 실패: $error');
+      debugPrint('사용자 정보 요청 실패: ${LogMasking.describeErrorForLog(error)}');
     }
   }
 
@@ -82,7 +82,7 @@ class KakaoAuthService {
     } catch (error) {
       // 잠금을 푼 뒤의 실패: 웹 로그인 창을 뒤늦게 띄우지 않음
       if (attempt.isReleased || !shouldFallbackToKakaoAccountLogin(error)) rethrow;
-      debugPrint('[KakaoAuth] 카카오톡 앱 로그인 불가 > 웹 로그인 전환: $error');
+      debugPrint('[KakaoAuth] 카카오톡 앱 로그인 불가 > 웹 로그인 전환: ${LogMasking.describeErrorForLog(error)}');
       return await loginWithKakaoAccount(attempt: attempt);
     }
   }
@@ -98,7 +98,7 @@ class KakaoAuthService {
         final User kakaoUser = await UserApi.instance.me();
         kakaoEmail = kakaoUser.kakaoAccount?.email;
       } catch (e) {
-        debugPrint('[KakaoAuth] 앱 로그인 email 조회 실패 (null로 계속): $e');
+        debugPrint('[KakaoAuth] 앱 로그인 email 조회 실패 (null로 계속): ${LogMasking.describeErrorForLog(e)}');
       }
       debugPrint('[KakaoAuth] 앱 로그인 email: ${LogMasking.maskEmail(kakaoEmail)}');
 
@@ -113,10 +113,10 @@ class KakaoAuthService {
         debugPrint('Firebase 이메일 중복 감지: ${LogMasking.maskEmail(e.email)}');
         throw EmailAlreadyRegisteredException(registeredSocialPlatform: '');
       }
-      debugPrint('카카오톡으로 로그인 실패: $e');
+      debugPrint('카카오톡으로 로그인 실패: ${LogMasking.describeErrorForLog(e)}');
       rethrow;
     } catch (error) {
-      debugPrint('카카오톡으로 로그인 실패: $error');
+      debugPrint('카카오톡으로 로그인 실패: ${LogMasking.describeErrorForLog(error)}');
       if (error is PlatformException && error.code == 'CANCELED') {
         return false;
       }
@@ -135,7 +135,7 @@ class KakaoAuthService {
         final User kakaoUser = await UserApi.instance.me();
         kakaoEmail = kakaoUser.kakaoAccount?.email;
       } catch (e) {
-        debugPrint('[KakaoAuth] 웹 로그인 email 조회 실패 (null로 계속): $e');
+        debugPrint('[KakaoAuth] 웹 로그인 email 조회 실패 (null로 계속): ${LogMasking.describeErrorForLog(e)}');
       }
       debugPrint('[KakaoAuth] 웹 로그인 email: ${LogMasking.maskEmail(kakaoEmail)}');
 
@@ -150,10 +150,10 @@ class KakaoAuthService {
         debugPrint('Firebase 이메일 중복 감지: ${LogMasking.maskEmail(e.email)}');
         throw EmailAlreadyRegisteredException(registeredSocialPlatform: '');
       }
-      debugPrint('카카오 웹으로 로그인 실패: $e');
+      debugPrint('카카오 웹으로 로그인 실패: ${LogMasking.describeErrorForLog(e)}');
       rethrow;
     } catch (error) {
-      debugPrint('카카오 웹으로 로그인 실패: $error');
+      debugPrint('카카오 웹으로 로그인 실패: ${LogMasking.describeErrorForLog(error)}');
       if (error is PlatformException && error.code == 'CANCELED') {
         return false;
       }
@@ -169,7 +169,7 @@ class KakaoAuthService {
       debugPrint('카카오 로그아웃 성공');
       await LoginPlatformManager().deleteLoginPlatform();
     } catch (error) {
-      debugPrint('카카오 로그아웃 실패: $error');
+      debugPrint('카카오 로그아웃 실패: ${LogMasking.describeErrorForLog(error)}');
     }
   }
 
@@ -181,7 +181,7 @@ class KakaoAuthService {
       debugPrint('카카오 연결 해제 성공');
       await LoginPlatformManager().deleteLoginPlatform();
     } catch (error) {
-      debugPrint('카카오 연결 해제 실패: $error');
+      debugPrint('카카오 연결 해제 실패: ${LogMasking.describeErrorForLog(error)}');
     }
   }
 }
