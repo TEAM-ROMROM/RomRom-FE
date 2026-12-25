@@ -18,6 +18,8 @@ import 'package:romrom_fe/widgets/common/current_location_button.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/common/address_lookup_failure_notice.dart';
+import 'package:romrom_fe/widgets/common/overseas_location_notice.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 import 'package:shadex/shadex.dart';
 
 /// 채팅 위치 보내기 - 위치 선택 화면
@@ -81,17 +83,15 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
     try {
       address = await _locationService.getAddressOrThrow(position);
     } catch (error) {
-      debugPrint('[location screen] address lookup failed : $error');
+      debugPrint('[location screen] address lookup failed : ${LogMasking.describeErrorForLog(error)}');
       lookupError = error;
     }
     if (!mounted || sequence != _addressLookupSequence) return;
-    // 실패 > 이전 주소를 버려 옛 위치가 전송되지 않게, 주소 없음(국외) > 이전 값 유지
+    // 실패·주소 없음(국외) > 주소를 비워 직전 위치가 전송되지 않게
     setState(() {
+      _selectedPosition = position;
+      _selectedAddress = address;
       _addressLookupError = lookupError;
-      if (address != null || lookupError != null) {
-        _selectedPosition = position;
-        _selectedAddress = address;
-      }
     });
   }
 
@@ -168,8 +168,17 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
                     right: 24.w,
                     child: AddressLookupFailureNotice(onRetry: () => _updateAddress(_selectedPosition!)),
                   ),
-                // 위치 주소 텍스트
-                if (_addressLookupError == null)
+                // 해외 좌표 안내 (조회는 됐지만 주소가 없는 경우)
+                if (_addressLookupError == null && _selectedPosition != null && _selectedAddress == null)
+                  Positioned(
+                    bottom:
+                        BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,
+                    left: 24.w,
+                    right: 24.w,
+                    child: const OverseasLocationNotice(message: '국내 위치만 보낼 수 있어요'),
+                  ),
+                // 위치 주소 텍스트 (첫 조회 전에는 불러오는 중)
+                if (_addressLookupError == null && (_selectedPosition == null || _selectedAddress != null))
                   Positioned(
                     bottom:
                         BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,

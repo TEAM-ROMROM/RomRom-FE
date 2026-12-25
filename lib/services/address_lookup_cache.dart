@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:romrom_fe/models/location_address.dart';
 import 'package:romrom_fe/services/address_lookup_persistent_store.dart';
 import 'package:romrom_fe/utils/concurrency_limiter.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 
 /// 좌표 > 주소 조회 캐시: 성공 결과 메모리·디스크 캐시, 진행 중 같은 좌표 요청 합치기, 네트워크 동시 조회 제한
 /// 키: 위도·경도 소수 4자리 반올림 (약 11m 이내 같은 주소 취급), 실패(null·예외)는 캐시하지 않음, 최대 개수 초과 시 오래된 순 제거
@@ -48,7 +49,7 @@ class AddressLookupCache {
     try {
       return await lookupOrThrow(latitude, longitude);
     } catch (error) {
-      log('[address lookup] failed : $error');
+      log('[address lookup] failed : ${LogMasking.describeErrorForLog(error)}');
       return null;
     }
   }
@@ -104,7 +105,7 @@ class AddressLookupCache {
       }
       _removeOldestOverflow();
     } catch (error) {
-      log('[address lookup] persisted load failed : $error');
+      log('[address lookup] persisted load failed : ${LogMasking.describeErrorForLog(error)}');
     } finally {
       _hasLoadedPersistedAddresses = true;
       _loadingPersistedAddresses = null;
@@ -123,7 +124,8 @@ class AddressLookupCache {
             fetchTimeout,
             onTimeout: () {
               isTimedOut = true;
-              throw TimeoutException('address lookup : $cacheKey');
+              // 예외 문구에 좌표를 넣지 않음 (로그에 남음)
+              throw TimeoutException('address lookup');
             },
           );
       // clear() 이후 늦게 도착한 결과는 저장 안 함

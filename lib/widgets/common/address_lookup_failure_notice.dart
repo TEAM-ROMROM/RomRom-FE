@@ -14,7 +14,7 @@ class AddressLookupFailureNotice extends StatefulWidget {
 }
 
 class _AddressLookupFailureNoticeState extends State<AddressLookupFailureNotice> {
-  // 한 줄 유지: 두 줄이면 위의 현재 위치 버튼과 겹침
+  // 한 줄 문구
   static const String _message = '주소를 불러오지 못했어요';
   // 버튼 터치 영역, 다시 조회 중 표시 크기
   static const double _touchSize = 44;
@@ -35,16 +35,26 @@ class _AddressLookupFailureNoticeState extends State<AddressLookupFailureNotice>
   @override
   Widget build(BuildContext context) {
     return Container(
+      // 높이 고정: 더 높아지면 위의 현재 위치 버튼과 겹침
+      height: _touchSize,
       padding: const EdgeInsets.only(left: 16, right: 8),
       decoration: BoxDecoration(color: AppColors.opacity80Black, borderRadius: BorderRadius.circular(8)),
       child: Row(
         children: [
           Expanded(
-            child: Text(_message, style: CustomTextStyles.p2.copyWith(color: AppColors.textColorWhite)),
+            child: Text(
+              _message,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CustomTextStyles.p2.copyWith(color: AppColors.textColorWhite),
+            ),
           ),
           TextButton(
             onPressed: _isRetrying ? null : _retry,
-            style: TextButton.styleFrom(minimumSize: const Size(_touchSize, _touchSize)),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(_touchSize, _touchSize),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
             child: _isRetrying
                 ? const SizedBox.square(dimension: _spinnerSize, child: CommonLoadingIndicator())
                 : Text(

@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:romrom_fe/models/app_layout.dart';
 import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/app_colors.dart';
-import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/models/location_address.dart';
 import 'package:romrom_fe/services/current_location_dot.dart';
 import 'package:romrom_fe/services/location_service.dart';
@@ -18,6 +18,8 @@ import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/onboarding_title_header.dart';
 import 'package:romrom_fe/widgets/common/address_lookup_failure_notice.dart';
+import 'package:romrom_fe/widgets/common/overseas_location_notice.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 import 'package:shadex/shadex.dart';
 
 class ItemRegisterLocationScreen extends StatefulWidget {
@@ -137,7 +139,7 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
     try {
       address = await _locationService.getAddressOrThrow(position);
     } catch (error) {
-      debugPrint('[location screen] address lookup failed : $error');
+      debugPrint('[location screen] address lookup failed : ${LogMasking.describeErrorForLog(error)}');
       lookupError = error;
     }
     if (!mounted || sequence != _addressLookupSequence) return;
@@ -204,7 +206,8 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
                   Positioned(
                     left: 24.w,
                     right: 24.w,
-                    bottom: 110.h,
+                    bottom:
+                        BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,
                     child: AddressLookupFailureNotice(onRetry: () => _updateAddress(_selectedPosition!)),
                   ),
                 // 해외 좌표 안내 (조회는 됐지만 주소가 없는 경우)
@@ -212,19 +215,9 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
                   Positioned(
                     left: 24.w,
                     right: 24.w,
-                    bottom: 110.h,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: AppColors.opacity80Black,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '국내 위치만 등록할 수 있어요',
-                        textAlign: TextAlign.center,
-                        style: CustomTextStyles.p2.copyWith(color: AppColors.textColorWhite),
-                      ),
-                    ),
+                    bottom:
+                        BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + AppLayout.bottomActionGap,
+                    child: const OverseasLocationNotice(message: '국내 위치만 등록할 수 있어요'),
                   ),
                 // 선택 완료 버튼 (하단 고정, 지도 위에 겹치게)
                 Positioned(
@@ -278,7 +271,7 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
                 ),
                 // 커스텀 위치 버튼
                 Positioned(
-                  bottom: 160.h,
+                  bottom: BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + 64,
                   left: 24.w,
                   child: CurrentLocationButton(onTap: _onCurrentLocationButtonPressed, iconSize: 24.h),
                 ),
