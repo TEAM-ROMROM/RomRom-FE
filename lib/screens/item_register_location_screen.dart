@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,6 +15,7 @@ import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/common/current_location_button.dart';
+import 'package:romrom_fe/widgets/common/current_position_guide.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/onboarding_title_header.dart';
@@ -103,17 +105,8 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
     if (_isMovingToCurrentLocation || !_mapControllerCompleter.isCompleted) return;
     _isMovingToCurrentLocation = true;
     try {
-      final hasPermission = await _locationService.requestPermission();
-      final position = hasPermission ? await _locationService.getCurrentPosition() : null;
-      if (!mounted) return;
-      if (position == null) {
-        CommonSnackBar.show(
-          context: context,
-          message: hasPermission ? '현재 위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.' : '현재 위치를 쓰려면 설정에서 위치 권한을 허용해 주세요.',
-          type: SnackBarType.error,
-        );
-        return;
-      }
+      final position = await requestCurrentPositionWithGuide(context, _locationService);
+      if (position == null || !mounted) return;
 
       final controller = await _mapControllerCompleter.future;
       final newPosition = _locationService.positionToLatLng(position);
