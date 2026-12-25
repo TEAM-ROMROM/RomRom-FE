@@ -63,6 +63,8 @@ jobs:
 
       - name: Commit and push formatted code
         if: steps.git-check.outputs.has_changes == 'true'
+        env:
+          HEAD_OR_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -70,7 +72,7 @@ jobs:
           git commit -m "코드 포매팅 처리 히스토리 관리 : refactor : auto format code https://github.com/TEAM-ROMROM/RomRom-FE/issues/473 [skip ci]"
 
           # 안전한 push with retry (conflict 방지)
-          BRANCH="${{ github.head_ref || github.ref_name }}"
+          BRANCH="${HEAD_OR_REF}"
           MAX_RETRIES=3
           for i in $(seq 1 $MAX_RETRIES); do
             if git push; then
@@ -95,10 +97,12 @@ jobs:
 
       - name: Summary
         if: always()
+        env:
+          HEAD_OR_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           echo "================================"
           echo "CI Summary"
           echo "================================"
-          echo "Branch: ${{ github.head_ref || github.ref_name }}"
+          echo "Branch: ${HEAD_OR_REF}"
           echo "Commit: ${{ github.sha }}"
           echo "================================"
