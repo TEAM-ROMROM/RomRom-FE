@@ -147,7 +147,9 @@ class ApiClient {
   }) async {
     try {
       final String? sentAccessToken = isAuthRequired ? await _loadAccessTokenOrThrow() : null;
+      final int sessionAtRequest = _tokenManager.sessionGeneration;
       final response = await execute(sentAccessToken);
+      if (isAuthRequired) _throwIfFromEndedSession(sessionAtRequest, response);
       _throwIfSuspendedOrUgcViolation(response);
       if (_isSuccessResponse(response)) return response;
 
@@ -157,7 +159,10 @@ class ApiClient {
 
       // 401 > 토큰 확보 > 1회 재시도 (재시도 응답도 제재·UGC 검사)
       final String? retryAccessToken = await _resolveRetryAccessToken(sentAccessToken);
+      // 재발급 대기 중 세션이 바뀌면 다른 계정 토큰으로 다시 보내지 않음
+      _throwIfFromEndedSession(sessionAtRequest, response);
       final retryResponse = await execute(retryAccessToken);
+      _throwIfFromEndedSession(sessionAtRequest, retryResponse);
       _throwIfSuspendedOrUgcViolation(retryResponse);
       if (_isSuccessResponse(retryResponse)) return retryResponse;
       throw ApiException(
@@ -169,6 +174,12 @@ class ApiClient {
       debugPrint('API 요청 중 오류 발생: ${LogMasking.describeErrorForLog(error)}');
       rethrow;
     }
+  }
+
+  /// 끝난 세션에서 보낸 요청의 실패 응답 > 지금 세션에 반영하지 않고 실패 처리 (성공 응답은 그대로)
+  static void _throwIfFromEndedSession(int sessionAtRequest, http.Response response) {
+    if (sessionAtRequest == _tokenManager.sessionGeneration || _isSuccessResponse(response)) return;
+    throw ApiException(statusCode: response.statusCode, responseBody: response.body);
   }
 
   /// 저장된 accessToken (access·refresh 둘 중 하나라도 없으면 예외)

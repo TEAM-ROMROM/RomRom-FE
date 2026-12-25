@@ -21,6 +21,12 @@ class TokenManager {
 
   final FlutterSecureStorage _storage;
 
+  // 토큰 삭제(로그아웃·만료·정지·탈퇴)마다 증가: 재발급·첫 로드는 같은 세션
+  int _sessionGeneration = 0;
+
+  /// 로그인 세션 순번 (요청 전후 비교 > 그 사이 로그아웃·계정 전환 감지)
+  int get sessionGeneration => _sessionGeneration;
+
   // 모든 로그아웃 경로(직접, 세션 만료, 정지, 탈퇴)의 공통 정리 지점
   Future<void> Function({bool keepsUnsentMessages})? _onTokensDeleted;
 
@@ -56,6 +62,7 @@ class TokenManager {
   /// 토큰 삭제 > 로그아웃 공통 정리
   /// [keepsUnsentMessages] 세션 만료: 같은 회원이 다시 로그인하면 못 보낸 채팅을 이어서 보임
   Future<void> deleteTokens({bool keepsUnsentMessages = false}) async {
+    _sessionGeneration++;
     _updateCachedTokens(accessToken: null, refreshToken: null);
     await _storage.delete(key: TokenKeys.accessToken.name);
     await _storage.delete(key: TokenKeys.refreshToken.name);
