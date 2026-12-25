@@ -638,7 +638,7 @@ jobs:
                     force: true,                 # CI 비대화형: HTML 미리보기 확인 건너뜀
                     run_precheck_before_submit: false, # precheck 비대화형 충돌 방지
                     skip_binary_upload: true,    # pilot으로 올린 빌드 사용 (재업로드 안 함)
-                    skip_metadata: false,        # release_notes(whatsNew)만 업로드 (다른 메타 파일 없음 → 기존값 보존)
+                    skip_metadata: false,        # release_notes·marketing_url 처럼 있는 파일만 업로드, 나머지는 기존값 보존
                     metadata_path: metadata_path,
                     skip_screenshots: true,      # 스샷은 App Store Connect 웹에서 관리
                     # ⚠️ app_review_information은 의도적으로 넘기지 않는다 →
