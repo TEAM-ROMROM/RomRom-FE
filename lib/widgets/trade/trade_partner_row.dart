@@ -6,6 +6,7 @@ import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:romrom_fe/widgets/common/cached_image.dart';
+import 'package:romrom_fe/widgets/common/nickname_priority_row.dart';
 import 'package:romrom_fe/widgets/user_profile_circular_avatar.dart';
 
 class TradePartnerRow extends StatelessWidget {
@@ -87,23 +88,23 @@ class TradePartnerRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    // 닉네임 > 장소 순서로 폭 배분
                     Flexible(
-                      child: Text(
-                        nickname,
-                        style: CustomTextStyles.p1.copyWith(fontWeight: FontWeight.w500),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (location.isNotEmpty || timeAgo.isNotEmpty) ...[
-                      SizedBox(width: 8.w),
-                      Text(
-                        location,
-                        style: CustomTextStyles.p3.copyWith(
+                      child: NicknamePriorityRow(
+                        nickname: Text(
+                          nickname,
+                          style: CustomTextStyles.p1.copyWith(fontWeight: FontWeight.w500),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        location: location,
+                        locationStyle: CustomTextStyles.p3.copyWith(
                           color: AppColors.chatLocationTimeMessage,
                           fontWeight: FontWeight.w500,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
+                    ),
+                    if (location.isNotEmpty || timeAgo.isNotEmpty) ...[
                       Container(
                         width: 2.w,
                         height: 2.w,
