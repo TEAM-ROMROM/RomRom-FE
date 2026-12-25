@@ -52,7 +52,7 @@ class ItemApi {
       fields['wantedItemCategories'] = wantedItemCategories.join(',');
     }
 
-    debugPrint('최종 전송 필드: $fields');
+    debugPrint('최종 전송 필드: ${fields.keys.join(', ')}');
 
     await ApiClient.sendMultipartRequest(
       url: url,
@@ -317,7 +317,7 @@ class ItemApi {
       fields['wantedItemCategories'] = wantedItemCategories.join(',');
     }
 
-    debugPrint('최종 전송 필드: $fields');
+    debugPrint('최종 전송 필드: ${fields.keys.join(', ')}');
 
     await ApiClient.sendMultipartRequest(
       url: url,
