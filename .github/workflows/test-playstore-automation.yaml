@@ -196,6 +196,8 @@ jobs:
       
       - name: Notify success
         if: success()
+        env:
+          EV_EVENT_WORKFLOW_RUN_NAME: ${{ github.event.workflow_run.name }}
         run: |
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
           echo "✅ Play Store 자동화 성공!"
@@ -203,7 +205,7 @@ jobs:
           echo "트리거: ${{ github.event_name }}"
           if [ "${{ github.event_name }}" = "workflow_run" ]; then
             echo "🤖 메인 CI/CD 완료 후 자동 실행됨"
-            echo "📦 워크플로우: ${{ github.event.workflow_run.name }}"
+            echo "📦 워크플로우: ${EV_EVENT_WORKFLOW_RUN_NAME}"
             echo "🔗 워크플로우 결과: ${{ github.event.workflow_run.conclusion }}"
           fi
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -213,6 +215,8 @@ jobs:
       
       - name: Notify failure
         if: failure()
+        env:
+          EV_EVENT_WORKFLOW_RUN_NAME: ${{ github.event.workflow_run.name }}
         run: |
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
           echo "❌ Play Store 자동화 실패"
@@ -220,7 +224,7 @@ jobs:
           echo "트리거: ${{ github.event_name }}"
           if [ "${{ github.event_name }}" = "workflow_run" ]; then
             echo "🤖 메인 CI/CD 완료 후 자동 실행됨"
-            echo "📦 워크플로우: ${{ github.event.workflow_run.name }}"
+            echo "📦 워크플로우: ${EV_EVENT_WORKFLOW_RUN_NAME}"
           fi
           echo "로그와 스크린샷을 확인하세요."
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
