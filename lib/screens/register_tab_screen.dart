@@ -14,6 +14,7 @@ import 'package:romrom_fe/providers/my_items_provider.dart';
 import 'package:romrom_fe/screens/item_modification_screen.dart';
 import 'package:romrom_fe/screens/item_register_screen.dart';
 import 'package:romrom_fe/screens/item_detail_description_screen.dart';
+import 'package:romrom_fe/screens/trade_complete_flow.dart';
 import 'package:romrom_fe/widgets/skeletons/register_tab_skeleton.dart';
 import 'package:romrom_fe/widgets/register_tab/register_tab_floating_register_button.dart';
 import 'package:romrom_fe/widgets/register_tab/register_tab_item_tile.dart';
@@ -30,9 +31,6 @@ import 'package:romrom_fe/models/apis/requests/item_request.dart';
 import 'package:romrom_fe/models/app_motion.dart';
 import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/providers/current_tab_index_provider.dart';
-import 'package:romrom_fe/screens/chat_room_screen.dart';
-import 'package:romrom_fe/models/trade_complete_partner_selection.dart';
-import 'package:romrom_fe/screens/trade_complete_partner_select_screen.dart';
 
 class RegisterTabScreen extends ConsumerStatefulWidget {
   const RegisterTabScreen({super.key});
@@ -379,17 +377,7 @@ class _RegisterTabScreenState extends ConsumerState<RegisterTabScreen> with Tick
     final isToCompleted = _currentTabStatus == MyItemToggleStatus.selling;
 
     if (isToCompleted) {
-      // 상대 선택 결과: 채팅 상대 > 채팅방에서 교환 완료 요청, 앱 밖 교환 > 물품 상태만 교환 완료로 변경
-      final selection = await context.navigateTo<TradeCompletePartnerSelection>(
-        screen: TradeCompletePartnerSelectScreen(item: item),
-      );
-      if (!mounted || selection == null) return;
-      final chatRoomId = selection.chatRoomId;
-      if (selection.isCompletedOutsideApp || chatRoomId == null) {
-        await _toggleItemStatus(item);
-        return;
-      }
-      context.navigateTo(screen: ChatRoomScreen(chatRoomId: chatRoomId, autoTriggerExchangeRequest: true));
+      await completeItemTrade(context, item: item, onCompletedOutsideApp: () => _toggleItemStatus(item));
     } else {
       final result = await context.showDeleteDialog(
         title: '교환 가능으로 변경하시겠습니까?',

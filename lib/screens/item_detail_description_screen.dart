@@ -32,7 +32,7 @@ import 'package:romrom_fe/utils/location_verification_gate.dart';
 import 'package:romrom_fe/screens/chat_room_screen.dart';
 import 'package:romrom_fe/screens/profile/member_profile_screen.dart';
 import 'package:romrom_fe/screens/trade_location_detail_screen.dart';
-import 'package:romrom_fe/screens/trade_complete_partner_select_screen.dart';
+import 'package:romrom_fe/screens/trade_complete_flow.dart';
 import 'package:romrom_fe/screens/trade_request_screen.dart';
 import 'package:romrom_fe/widgets/item_detail/item_detail_bottom_action_button.dart';
 import 'package:romrom_fe/widgets/item_detail/item_detail_bottom_gradient.dart';

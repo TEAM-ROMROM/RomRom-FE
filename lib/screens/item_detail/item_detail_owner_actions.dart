@@ -2,15 +2,17 @@
 part of '../item_detail_description_screen.dart';
 
 mixin _ItemDetailOwnerActions on _ItemDetailDescriptionScreenStateFields, _ItemDetailLoading {
-  /// 상태 변경 메뉴: 교환 가능 > 교환 상대 선택 > 채팅방(교환 완료 요청 자동, 등록 탭과 같은 흐름) > 돌아오면 상세 재조회
+  /// 상태 변경 메뉴: 교환 가능 > 교환 완료 처리(등록 탭과 공용) > 채팅방에 다녀오면 상세 재조회
   /// 교환 완료 > 확인 후 교환 가능으로
   Future<void> _onChangeStatusPressed(Item item) async {
     if (item.itemStatus == ItemStatus.available.serverName) {
-      final chatRoomId = await context.navigateTo<String>(screen: TradeCompletePartnerSelectScreen(item: item));
-      if (!mounted || chatRoomId == null) return;
-      await context.navigateTo(screen: ChatRoomScreen(chatRoomId: chatRoomId, autoTriggerExchangeRequest: true));
+      final hasVisitedChatRoom = await completeItemTrade(
+        context,
+        item: item,
+        onCompletedOutsideApp: () => _changeItemStatus(item, ItemStatus.exchanged),
+      );
       // 채팅방에서 교환 완료됐을 수 있음 > 오래된 상태(메뉴·요청 버튼) 방지
-      if (mounted) await _loadItemDetail();
+      if (hasVisitedChatRoom && mounted) await _loadItemDetail();
       return;
     }
 
@@ -20,11 +22,11 @@ mixin _ItemDetailOwnerActions on _ItemDetailDescriptionScreenStateFields, _ItemD
       confirmText: '확인',
     );
     if (isConfirmed != true || !mounted) return;
-    await _changeItemStatusToAvailable(item);
+    await _changeItemStatus(item, ItemStatus.available);
   }
 
-  /// 교환 완료 > 교환 가능: 중복 요청 차단 > 상태 변경(myItemsProvider) > 성공 안내 후 상세 닫기(true)
-  Future<void> _changeItemStatusToAvailable(Item item) async {
+  /// 상태 변경(교환 완료 <-> 교환 가능): 중복 요청 차단 > 상태 변경(myItemsProvider) > 성공 안내 후 상세 닫기(true)
+  Future<void> _changeItemStatus(Item item, ItemStatus targetStatus) async {
     if (_isStatusChangeInProgress) return;
     if (item.itemId == null) {
       CommonSnackBar.show(context: context, message: '물품 정보를 찾을 수 없어요', type: SnackBarType.error);
@@ -33,10 +35,11 @@ mixin _ItemDetailOwnerActions on _ItemDetailDescriptionScreenStateFields, _ItemD
 
     _isStatusChangeInProgress = true;
     try {
-      final request = ItemRequest(itemId: item.itemId, itemStatus: ItemStatus.available.serverName);
+      final request = ItemRequest(itemId: item.itemId, itemStatus: targetStatus.serverName);
       await ref.read(myItemsProvider.notifier).changeStatus(request);
       if (!mounted) return;
-      CommonSnackBar.show(context: context, message: '교환 가능으로 변경되었습니다');
+      final isChangedToExchanged = targetStatus == ItemStatus.exchanged;
+      CommonSnackBar.show(context: context, message: isChangedToExchanged ? '교환 완료로 변경되었습니다' : '교환 가능으로 변경되었습니다');
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
