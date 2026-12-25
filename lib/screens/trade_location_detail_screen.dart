@@ -1,14 +1,14 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/services/current_location_dot.dart';
 import 'package:romrom_fe/services/location_service.dart';
-import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/current_location_button.dart';
+import 'package:romrom_fe/widgets/common/current_position_guide.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 
 /// 거래 희망 장소 상세 페이지
@@ -29,6 +29,26 @@ class TradeLocationDetailScreen extends StatefulWidget {
 class _TradeLocationDetailScreenState extends State<TradeLocationDetailScreen> {
   final _locationService = LocationService();
   final Completer<NaverMapController> _mapControllerCompleter = Completer();
+  // 현재 위치 버튼 처리 중 여부 (연타 시 위치 조회 중복 방지)
+  bool _isMovingToCurrentLocation = false;
+
+  /// 현재 위치 버튼: 중복 탭 차단 > 권한·위치 조회(실패 안내) > 지도 이동
+  Future<void> _onCurrentLocationButtonPressed() async {
+    // 지도 준비 전 탭 무시 (컨트롤러 대기 중 잠김 방지)
+    if (_isMovingToCurrentLocation || !_mapControllerCompleter.isCompleted) return;
+    _isMovingToCurrentLocation = true;
+    try {
+      final position = await requestCurrentPositionWithGuide(context, _locationService);
+      if (position == null || !mounted) return;
+      final controller = await _mapControllerCompleter.future;
+      final newPosition = _locationService.positionToLatLng(position);
+      await controller.updateCamera(NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)));
+      showCurrentLocationDot(controller);
+    } finally {
+      // (성공·실패 공통)
+      _isMovingToCurrentLocation = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,28 +91,7 @@ class _TradeLocationDetailScreenState extends State<TradeLocationDetailScreen> {
           Positioned(
             bottom: 24.h,
             left: 24.w,
-            child: CurrentLocationButton(
-              onTap: () async {
-                final controller = await _mapControllerCompleter.future;
-
-                // 현재 위치 가져오기
-                final position = await _locationService.getCurrentPosition();
-                if (position != null) {
-                  final newPosition = _locationService.positionToLatLng(position);
-
-                  // 지도를 현재 위치로 이동
-                  await controller.updateCamera(
-                    NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)),
-                  );
-                } else {
-                  // 위치 정보를 가져오지 못한 경우 토스트 메시지 표시
-                  if (context.mounted) {
-                    CommonSnackBar.show(context: context, message: '현재 위치를 가져올 수 없습니다.', type: SnackBarType.info);
-                  }
-                }
-              },
-              iconSize: 24.h,
-            ),
+            child: CurrentLocationButton(onTap: _onCurrentLocationButtonPressed, iconSize: 24.h),
           ),
           // 거래 위치 복귀 버튼 (오른쪽 하단)
           Positioned(

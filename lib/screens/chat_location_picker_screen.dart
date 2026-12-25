@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -15,6 +16,7 @@ import 'package:romrom_fe/utils/location_utils.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/common/current_location_button.dart';
+import 'package:romrom_fe/widgets/common/current_position_guide.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/common/address_lookup_failure_notice.dart';
@@ -38,6 +40,8 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
   LocationAddress? _selectedAddress;
   final Completer<NaverMapController> _mapControllerCompleter = Completer();
   bool _isSending = false;
+  // 현재 위치 버튼 처리 중 여부 (연타 시 위치 조회 중복 방지)
+  bool _isMovingToCurrentLocation = false;
   // 마지막 주소 조회 실패 (null: 성공 또는 주소 없음), 늦게 끝난 이전 조회는 순번으로 버림
   Object? _addressLookupError;
   int _addressLookupSequence = 0;
@@ -93,6 +97,27 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
       _selectedAddress = address;
       _addressLookupError = lookupError;
     });
+  }
+
+  /// 현재 위치 버튼: 중복 탭 차단 > 권한·위치 조회(실패 안내) > 지도 이동·주소 갱신
+  Future<void> _onCurrentLocationButtonPressed() async {
+    // 지도 준비 전 탭 무시 (컨트롤러 대기 중 잠김 방지)
+    if (_isMovingToCurrentLocation || !_mapControllerCompleter.isCompleted) return;
+    _isMovingToCurrentLocation = true;
+    try {
+      final position = await requestCurrentPositionWithGuide(context, _locationService);
+      if (position == null || !mounted) return;
+      final controller = await _mapControllerCompleter.future;
+      final newPosition = _locationService.positionToLatLng(position);
+      await controller.updateCamera(NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)));
+      if (!mounted) return;
+      showCurrentLocationDot(controller);
+      setState(() => _currentPosition = newPosition);
+      await _updateAddress(newPosition);
+    } finally {
+      // (성공·실패 공통)
+      _isMovingToCurrentLocation = false;
+    }
   }
 
   Future<void> _onSend() async {
@@ -221,23 +246,7 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
                 Positioned(
                   bottom: BottomActionPadding.insetOf(context) + AppLayout.mainButtonHeight + 64,
                   left: 24.w,
-                  child: CurrentLocationButton(
-                    onTap: () async {
-                      final controller = await _mapControllerCompleter.future;
-                      final position = await _locationService.getCurrentPosition();
-                      if (position != null && mounted) {
-                        final newPosition = _locationService.positionToLatLng(position);
-                        await controller.updateCamera(
-                          NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)),
-                        );
-                        if (!mounted) return;
-                        showCurrentLocationDot(controller);
-                        setState(() => _currentPosition = newPosition);
-                        await _updateAddress(newPosition);
-                      }
-                    },
-                    iconSize: 24.h,
-                  ),
+                  child: CurrentLocationButton(onTap: _onCurrentLocationButtonPressed, iconSize: 24.h),
                 ),
               ],
             ),
