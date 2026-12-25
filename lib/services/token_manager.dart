@@ -22,7 +22,7 @@ class TokenManager {
   final FlutterSecureStorage _storage;
 
   // 모든 로그아웃 경로(직접, 세션 만료, 정지, 탈퇴)의 공통 정리 지점
-  Future<void> Function()? _onTokensDeleted;
+  Future<void> Function({bool keepsUnsentMessages})? _onTokensDeleted;
 
   String? _cachedAccessToken;
   String? _cachedRefreshToken;
@@ -54,13 +54,14 @@ class TokenManager {
   }
 
   /// 토큰 삭제 > 로그아웃 공통 정리
-  Future<void> deleteTokens() async {
+  /// [keepsUnsentMessages] 세션 만료: 같은 회원이 다시 로그인하면 못 보낸 채팅을 이어서 보임
+  Future<void> deleteTokens({bool keepsUnsentMessages = false}) async {
     _updateCachedTokens(accessToken: null, refreshToken: null);
     await _storage.delete(key: TokenKeys.accessToken.name);
     await _storage.delete(key: TokenKeys.refreshToken.name);
     // 로그아웃 지연 방지 (기다리지 않음)
     final onTokensDeleted = _onTokensDeleted;
-    if (onTokensDeleted != null) unawaited(onTokensDeleted());
+    if (onTokensDeleted != null) unawaited(onTokensDeleted(keepsUnsentMessages: keepsUnsentMessages));
   }
 
   /// 메모리 토큰 교체 (저장소 로드 완료 취급)

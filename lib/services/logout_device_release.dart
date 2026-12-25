@@ -9,9 +9,10 @@ const String pendingPushTokenDeletionKey = 'push_token_deletion_pending';
 
 Future<void>? _pushTokenDeletion;
 
-/// 로그인 토큰 삭제 뒤 공통 정리: 보내지 못한 채팅 비움 > 이 기기 푸시 토큰 삭제
-Future<void> releaseDeviceAfterLogout() async {
-  ChatUnsentMessageStore.instance.clear();
+/// 로그인 토큰 삭제 뒤 공통 정리: 보내지 못한 채팅 정리 > 이 기기 푸시 토큰 삭제
+Future<void> releaseDeviceAfterLogout({bool keepsUnsentMessages = false}) async {
+  // 첫 await 전 (화면이 닫히며 다시 보관하기 전)
+  ChatUnsentMessageStore.instance.endLoginSession(keepsMessages: keepsUnsentMessages);
   await _markPushTokenDeletionPending(true);
   await retryPendingPushTokenDeletion();
 }

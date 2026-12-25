@@ -58,12 +58,16 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
     _scrollToBottom();
 
     final uploadingMessage = _messages.first;
+    final loginSession = ChatUnsentMessageStore.instance.loginSession;
     try {
       final imageRepository = ref.read(imageRepositoryProvider);
       final compressed = await Future.wait(images.map(ImageCompressor.toWebp));
       final uploadedImageUrls = await imageRepository.uploadImages(compressed);
       if (!mounted) {
-        _sendImageAfterLeaving(uploadingMessage, uploadedImageUrls);
+        // 업로드 중 로그인이 끝났으면 보내지 않음 (다른 계정의 연결로 나가지 않게)
+        if (loginSession == ChatUnsentMessageStore.instance.loginSession) {
+          _sendImageAfterLeaving(uploadingMessage, uploadedImageUrls);
+        }
         return;
       }
       _removeUploadingBubble(localId);

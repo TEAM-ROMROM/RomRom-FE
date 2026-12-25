@@ -193,7 +193,7 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
 
   /// 나갈 때 보관한 메시지 복원: 그 사이 서버에 저장된 것 제외 > 실패 표시 (다시 보내기·삭제)
   void _restoreUnsentMessages() {
-    final unsentMessages = ChatUnsentMessageStore.instance.take(widget.chatRoomId);
+    final unsentMessages = ChatUnsentMessageStore.instance.take(widget.chatRoomId, memberId: _myMemberId);
     if (unsentMessages.isEmpty) return;
     final undeliveredMessages = findUndeliveredMessages(
       unsentMessages: unsentMessages,

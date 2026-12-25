@@ -281,7 +281,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
     switch (await authRepository.tryRefreshAccessToken()) {
       case TokenRefreshOutcome.rejected:
         // 거절된 토큰 삭제 (#911)
-        await tokenManager.deleteTokens();
+        await tokenManager.deleteTokens(keepsUnsentMessages: true);
         return const LoginScreen();
       case TokenRefreshOutcome.retryableFailure:
         throw const SplashStartupRetryableException();
