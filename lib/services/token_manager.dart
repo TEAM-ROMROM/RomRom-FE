@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:romrom_fe/enums/token_keys.dart';
+import 'package:romrom_fe/services/logout_device_release.dart';
 
 /// 인증 토큰 보관: 보안저장소 영구 저장 + 메모리 캐시 (API 요청마다 보안저장소 읽기 방지)
 /// 첫 읽기에 access·refresh 1회 로드 (동시 읽기 공유) > 이후 메모리, 저장·삭제는 메모리 먼저 갱신 후 저장소 반영
 class TokenManager {
   // 싱글톤 구현
-  static final TokenManager _instance = TokenManager._internal(const FlutterSecureStorage());
+  static final TokenManager _instance = TokenManager._internal(const FlutterSecureStorage())
+    .._onTokensDeleted = releaseDeviceAfterLogout;
   factory TokenManager() => _instance;
   TokenManager._internal(this._storage);
 
@@ -16,6 +20,9 @@ class TokenManager {
   TokenManager.withStorage(FlutterSecureStorage storage) : _storage = storage;
 
   final FlutterSecureStorage _storage;
+
+  // 모든 로그아웃 경로(직접, 세션 만료, 정지, 탈퇴)의 공통 정리 지점
+  Future<void> Function({bool keepsUnsentMessages})? _onTokensDeleted;
 
   String? _cachedAccessToken;
   String? _cachedRefreshToken;
@@ -46,11 +53,15 @@ class TokenManager {
     return _cachedRefreshToken;
   }
 
-  /// 토큰 삭제
-  Future<void> deleteTokens() async {
+  /// 토큰 삭제 > 로그아웃 공통 정리
+  /// [keepsUnsentMessages] 세션 만료: 같은 회원이 다시 로그인하면 못 보낸 채팅을 이어서 보임
+  Future<void> deleteTokens({bool keepsUnsentMessages = false}) async {
     _updateCachedTokens(accessToken: null, refreshToken: null);
     await _storage.delete(key: TokenKeys.accessToken.name);
     await _storage.delete(key: TokenKeys.refreshToken.name);
+    // 로그아웃 지연 방지 (기다리지 않음)
+    final onTokensDeleted = _onTokensDeleted;
+    if (onTokensDeleted != null) unawaited(onTokensDeleted(keepsUnsentMessages: keepsUnsentMessages));
   }
 
   /// 메모리 토큰 교체 (저장소 로드 완료 취급)

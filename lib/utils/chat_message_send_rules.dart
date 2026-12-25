@@ -59,6 +59,32 @@ Set<String> findPendingLocalIdsConfirmedByServer({
   return confirmedLocalIds;
 }
 
+// 기기와 서버의 시계 차이 허용
+const Duration unsentMessageClockTolerance = Duration(minutes: 1);
+
+/// 보관한 메시지(오래된 것부터) 중 서버에 없는 것: 보낸 시각 이전의 같은 내용 메시지는 비교에서 제외
+List<ChatMessage> findUndeliveredMessages({
+  required List<ChatMessage> unsentMessages,
+  required List<ChatMessage> serverMessages,
+  required String? myMemberId,
+}) {
+  if (unsentMessages.isEmpty) return const [];
+  final earliestSentAt = unsentMessages.first.createdDate!.subtract(unsentMessageClockTolerance);
+  final deliveredIds = findPendingLocalIdsConfirmedByServer(
+    pendingLocalMessages: {for (final message in unsentMessages) message.chatMessageId!: message},
+    serverMessages: [
+      for (final message in serverMessages)
+        if (message.createdDate?.isAfter(earliestSentAt) ?? false) message,
+    ],
+    myMemberId: myMemberId,
+    displayedMessageIds: const {},
+  );
+  return [
+    for (final message in unsentMessages)
+      if (!deliveredIds.contains(message.chatMessageId)) message,
+  ];
+}
+
 /// 텍스트 전송 잠금 여부: 실패 아닌 대기 텍스트가 남았는지 (사진·위치·실패 텍스트는 잠그지 않음)
 bool hasPendingTextAwaitingEcho({
   required Map<String, ChatMessage> pendingLocalMessages,

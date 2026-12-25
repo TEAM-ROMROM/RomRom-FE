@@ -369,7 +369,7 @@ class ApiClient {
     _isSessionExpiredHandling = true;
     debugPrint('세션 만료 감지 (EXPIRED_REFRESH_TOKEN): 자동 로그아웃 처리');
     try {
-      await _tokenManager.deleteTokens();
+      await _tokenManager.deleteTokens(keepsUnsentMessages: true);
       HeartbeatManager.instance.stop();
       await MemberManager.clearMemberInfo();
       SessionNavigationHandler.notifySessionExpired();

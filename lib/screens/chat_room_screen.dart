@@ -30,6 +30,7 @@ import 'package:romrom_fe/utils/chat_room_unread_rules.dart';
 import 'package:romrom_fe/utils/image_compressor.dart';
 import 'package:romrom_fe/utils/reverse_list_scroll_to_item.dart';
 import 'package:romrom_fe/utils/widget_instance_cache.dart';
+import 'package:romrom_fe/services/chat_unsent_message_store.dart';
 import 'package:romrom_fe/services/chat_member_status_poller.dart';
 import 'package:romrom_fe/services/chat_websocket_service.dart';
 import 'package:romrom_fe/services/member_manager_service.dart';
@@ -330,6 +331,8 @@ class _ChatRoomScreenState extends _ChatRoomScreenStateFields
     for (final timer in _sendEchoTimeoutTimers.values) {
       timer.cancel();
     }
+    // 확정되지 않은 내 메시지 보관 (다시 들어오면 복원)
+    ChatUnsentMessageStore.instance.add(widget.chatRoomId, _pendingLocalMessages.values);
     _stopInputConvenience();
     _messageController.dispose();
     _scrollController.removeListener(_onMessageListScrolled);

@@ -10,7 +10,7 @@ mixin _ChatRoomInitialLoad
         _ChatRoomTradeActions,
         _ChatRoomRecommendationActions,
         _ChatRoomMessageActions {
-  /// 채팅방 초기화: 회원 ID > 메시지 구독 > 소켓 연결·메시지(AI 추천 포함)·읽음 상태 동시 조회 > 보관분 병합 > 상대 상태 폴링 > 안 읽은 위치 > 추천·읽음·재연결 구독 > 안내 (알림 시트 > 모달)
+  /// 채팅방 초기화: 회원 ID > 메시지 구독 > 소켓 연결·메시지(AI 추천 포함)·읽음 상태 동시 조회 > 보관분 병합 > 나갈 때 보관한 내 메시지 복원 > 상대 상태 폴링 > 안 읽은 위치 > 추천·읽음·재연결 구독 > 안내 (알림 시트 > 모달)
   Future<void> _loadInitialData() async {
     try {
       setState(() {
@@ -55,6 +55,7 @@ mixin _ChatRoomInitialLoad
       // 조회 최신 메시지 기준 안 읽음 계산 (보관분 병합 전 기록)
       final newestFetchedMessageId = _messages.firstOrNull?.chatMessageId;
       _applyLiveMessagesReceivedDuringLoad();
+      _restoreUnsentMessages();
       if (!isSubscribedBeforeFetch) unawaited(_resyncAfterFirstConnection());
 
       _startOpponentStatusPolling();

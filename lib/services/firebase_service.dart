@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:romrom_fe/services/logout_device_release.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/services/local_notification_service.dart';
 import 'package:romrom_fe/services/apis/notification_api.dart';
@@ -176,6 +177,8 @@ class FirebaseService {
       final notificationApi = NotificationApi();
       // 0. 진행 중인 권한 요청만 응답 대기 (새 권한 요청 없음)
       await waitForPendingPermissionRequest();
+      // 이전 로그아웃의 토큰 삭제를 먼저 끝냄 (새로 등록할 토큰이 지워지지 않게)
+      await retryPendingPushTokenDeletion();
       // 1. FCM 토큰 발급
       final fcmToken = await getFcmToken();
       if (fcmToken == null) {

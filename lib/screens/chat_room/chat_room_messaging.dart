@@ -191,6 +191,22 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     _scrollToBottom();
   }
 
+  /// 나갈 때 보관한 메시지 복원: 그 사이 서버에 저장된 것 제외 > 실패 표시 (다시 보내기·삭제)
+  void _restoreUnsentMessages() {
+    final unsentMessages = ChatUnsentMessageStore.instance.take(widget.chatRoomId, memberId: _myMemberId);
+    if (unsentMessages.isEmpty) return;
+    final undeliveredMessages = findUndeliveredMessages(
+      unsentMessages: unsentMessages,
+      serverMessages: _messages,
+      myMemberId: _myMemberId,
+    );
+    setState(() {
+      for (final message in undeliveredMessages) {
+        _addLocalMessage(message, isSent: false);
+      }
+    });
+  }
+
   /// 대체된 원래 메시지 보관 (에코 대기 한도 지난 것은 정리)
   void _rememberSupersededMessage(String localId, ChatMessage originalMessage) {
     final now = DateTime.now();
