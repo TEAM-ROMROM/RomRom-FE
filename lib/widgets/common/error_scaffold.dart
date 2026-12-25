@@ -22,7 +22,7 @@ class ErrorScaffold extends StatelessWidget {
       appBar: AppBar(backgroundColor: AppColors.primaryBlack, leading: _buildBackButton(context)),
       body: onRetry == null
           ? Center(child: _buildMessage())
-          : EmptyStateView(icon: AppIcons.warning, centerText: message, buttonText: '다시 시도', onButtonTap: onRetry),
+          : EmptyStateView.error(onRetry: onRetry!, descriptionText: message),
     );
   }
 

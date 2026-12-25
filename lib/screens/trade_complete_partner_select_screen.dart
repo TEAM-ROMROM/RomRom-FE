@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/enums/account_status.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
@@ -136,14 +137,9 @@ class _TradeCompletePartnerSelectScreenState extends ConsumerState<TradeComplete
                       ),
                       SizedBox(height: 16.h),
                       if (_chatRooms.isEmpty)
-                        Padding(
-                          padding: EdgeInsets.only(top: 48.h),
-                          child: Center(
-                            child: Text(
-                              '채팅 상대가 없습니다.',
-                              style: CustomTextStyles.p1.copyWith(color: AppColors.opacity40White),
-                            ),
-                          ),
+                        SizedBox(
+                          height: 260.h,
+                          child: const EmptyStateView(icon: AppIcons.chat, centerText: '채팅 상대가 없습니다'),
                         )
                       else
                         ..._chatRooms.map(_buildPartnerRow),

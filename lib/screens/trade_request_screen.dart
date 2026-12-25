@@ -19,6 +19,7 @@ import 'package:romrom_fe/utils/item_label_utils.dart';
 import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/utils/location_verification_gate.dart';
 import 'package:romrom_fe/utils/trade_request_input_rules.dart';
+import 'package:romrom_fe/widgets/common/bottom_action_padding.dart';
 import 'package:romrom_fe/widgets/common/common_modal.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/notification_permission_prompt_modal.dart';
@@ -357,6 +358,8 @@ class _TradeRequestScreenState extends ConsumerState<TradeRequestScreen> {
                       ? TradeRequestEmptyMyItems(onBackPressed: () => Navigator.pop(context))
                       : _buildTradeRequestStep(),
                 ),
+
+                if (!_isLoading && _myItemCards.isNotEmpty) _buildActionButtons(),
               ],
             ),
           ),
@@ -365,10 +368,8 @@ class _TradeRequestScreenState extends ConsumerState<TradeRequestScreen> {
     );
   }
 
-  /// 거래방식 선택 및 요청
+  /// 거래방식 선택 (요청 버튼은 하단 고정)
   Widget _buildTradeRequestStep() {
-    final bool isRequestDisabled = _isSubmitting || _existenceStatus != TradeRequestExistenceStatus.notRequested;
-
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.symmetric(horizontal: 24.0.w),
@@ -437,17 +438,24 @@ class _TradeRequestScreenState extends ConsumerState<TradeRequestScreen> {
           _buildTradeOptionSection(),
 
           SizedBox(height: _hasSelectedCard ? 24.h : 16.h),
-
-          // 하단 버튼 (취소, 요청하기)
-          TradeRequestActionButtons(
-            isRequestDisabled: isRequestDisabled,
-            isRequestLoading: _isSubmitting || _existenceStatus == TradeRequestExistenceStatus.checking,
-            onCancel: () => Navigator.pop(context),
-            onRequest: _submitTradeRequest,
-          ),
-          // 스크롤 끝 여백 (하단 홈 인디케이터와 버튼 간격)
-          SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
         ],
+      ),
+    );
+  }
+
+  /// 하단 고정 버튼 (취소, 요청하기)
+  Widget _buildActionButtons() {
+    final bool isRequestDisabled = _isSubmitting || _existenceStatus != TradeRequestExistenceStatus.notRequested;
+
+    return BottomActionPadding(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 0),
+        child: TradeRequestActionButtons(
+          isRequestDisabled: isRequestDisabled,
+          isRequestLoading: _isSubmitting || _existenceStatus == TradeRequestExistenceStatus.checking,
+          onCancel: () => Navigator.pop(context),
+          onRequest: _submitTradeRequest,
+        ),
       ),
     );
   }

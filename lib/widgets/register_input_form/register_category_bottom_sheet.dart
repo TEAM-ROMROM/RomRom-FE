@@ -58,7 +58,7 @@ class RegisterCategoryBottomSheet extends StatelessWidget {
         children: [
           const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: AppSheetHandle()),
           Padding(
-            padding: EdgeInsets.only(left: 26.w, bottom: 12.h),
+            padding: EdgeInsets.only(left: 24.w, bottom: 12.h),
             child: Text(
               ItemTextFieldPhrase.category.label,
               style: CustomTextStyles.h2.copyWith(fontWeight: FontWeight.w700),
