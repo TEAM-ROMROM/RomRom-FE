@@ -17,6 +17,7 @@ import 'package:romrom_fe/services/heart_beat_manager.dart';
 import 'package:romrom_fe/services/notification_permission_service.dart';
 import 'package:romrom_fe/services/session_navigation_handler.dart';
 import 'package:romrom_fe/services/token_manager.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 
 class AuthService {
   final TokenManager _tokenManager = TokenManager();
@@ -29,7 +30,7 @@ class AuthService {
       final fcmToken = await readFcmTokenForLogout();
       await _romAuthApi.logout(fcmToken: fcmToken);
     } catch (e) {
-      debugPrint('로그아웃 중 오류 발생: $e');
+      debugPrint('로그아웃 중 오류 발생: ${LogMasking.describeErrorForLog(e)}');
     } finally {
       await _performPlatformLogout();
       await _tokenManager.deleteTokens();
@@ -55,7 +56,7 @@ class AuthService {
       try {
         await AppleAuthService().revokeAppleToken();
       } catch (e) {
-        debugPrint('Apple 토큰 취소 실패 (탈퇴 처리는 계속): $e');
+        debugPrint('Apple 토큰 취소 실패 (탈퇴 처리는 계속): ${LogMasking.describeErrorForLog(e)}');
       }
     }
 
@@ -72,7 +73,7 @@ class AuthService {
     try {
       await FirebaseAuth.instance.currentUser?.delete();
     } catch (e) {
-      debugPrint('Firebase 계정 삭제 실패 (탈퇴 처리는 계속): $e');
+      debugPrint('Firebase 계정 삭제 실패 (탈퇴 처리는 계속): ${LogMasking.describeErrorForLog(e)}');
     }
 
     // 플랫폼별 소셜 연결 해제 (내부에서 Firebase signOut + 로그인 플랫폼 삭제 처리)

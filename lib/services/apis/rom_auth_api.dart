@@ -94,7 +94,7 @@ class RomAuthApi {
 
         // 정지 계정인 경우: 토큰 저장하지 않고 예외 throw
         if (authResponse.accountStatus == AccountStatus.suspendedAccount.serverName) {
-          debugPrint('정지된 계정입니다. 제재 사유: ${authResponse.suspendReason}');
+          debugPrint('정지된 계정입니다.');
           throw AccountSuspendedException(
             suspendReason: authResponse.suspendReason ?? '',
             suspendedUntil: authResponse.suspendedUntil ?? '',
@@ -182,10 +182,10 @@ class RomAuthApi {
 
       if (response.member != null) {
         await MemberManager.saveMemberInfo(response.member!);
-        debugPrint('회원 정보 저장 성공: ${response.member!.memberId}');
+        debugPrint('회원 정보 저장 성공: ${LogMasking.maskUid(response.member!.memberId)}');
       }
     } catch (e) {
-      debugPrint('회원 정보 저장 실패: $e');
+      debugPrint('회원 정보 저장 실패: ${LogMasking.describeErrorForLog(e)}');
     }
   }
 

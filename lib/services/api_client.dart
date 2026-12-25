@@ -72,7 +72,7 @@ class ApiClient {
           return AccountSuspendedException(suspendReason: suspendReason, suspendedUntil: suspendedUntil);
         }
       } catch (e) {
-        debugPrint('403 응답 body 파싱 실패: $e');
+        debugPrint('403 응답 body 파싱 실패: ${LogMasking.describeErrorForLog(e)}');
       }
     }
     return null; // 제재 아님
@@ -93,7 +93,7 @@ class ApiClient {
           );
         }
       } catch (e) {
-        debugPrint('400 응답 body 파싱 실패: $e');
+        debugPrint('400 응답 body 파싱 실패: ${LogMasking.describeErrorForLog(e)}');
       }
     }
     return null;
@@ -228,7 +228,7 @@ class ApiClient {
     try {
       onSuccess(jsonDecode(response.body));
     } catch (e) {
-      debugPrint('응답 데이터 처리 중 오류: $e');
+      debugPrint('응답 데이터 처리 중 오류: ${LogMasking.describeErrorForLog(e)}');
     }
   }
 
@@ -351,7 +351,7 @@ class ApiClient {
       // 만료·재시도 가능·거절 분류 (TokenReissueResult.fromFailedResponse)
       return TokenReissueResult.fromFailedResponse(statusCode: response.statusCode, responseBody: response.body);
     } catch (e) {
-      debugPrint('토큰 갱신 중 오류 발생: $e');
+      debugPrint('토큰 갱신 중 오류 발생: ${LogMasking.describeErrorForLog(e)}');
       return const TokenReissueResult.connectionFailed();
     }
   }
@@ -374,7 +374,7 @@ class ApiClient {
       await MemberManager.clearMemberInfo();
       SessionNavigationHandler.notifySessionExpired();
     } catch (e) {
-      debugPrint('세션 만료 처리 실패: $e');
+      debugPrint('세션 만료 처리 실패: ${LogMasking.describeErrorForLog(e)}');
     }
   }
 }
