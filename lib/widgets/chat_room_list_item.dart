@@ -6,10 +6,8 @@ import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/app_pressable.dart';
 import 'package:romrom_fe/widgets/common/cached_image.dart';
+import 'package:romrom_fe/widgets/common/nickname_priority_row.dart';
 import 'package:romrom_fe/widgets/user_profile_circular_avatar.dart';
-
-/// 동네 이름 최대 폭 (나머지 폭은 닉네임, 넘치면 말줄임)
-const double _locationMaxWidthPixels = 100;
 
 // 안 읽음 배지 최소 지름·가로 여백 (px, 화면 비례 없음 > iPad에서 비율 유지)
 const double _unreadBadgeMinSizePixels = 16;
@@ -118,40 +116,35 @@ class ChatRoomListItem extends StatelessWidget {
                   // 첫 줄: 닉네임 • 장소 • 시간
                   Row(
                     children: [
+                      // 닉네임 > 장소 순서로 폭 배분
                       Flexible(
-                        child: Text(
-                          isDeletedAccount ? '(탈퇴)$nickname' : nickname,
-                          style: CustomTextStyles.p1.copyWith(
-                            color: AppColors.textColorWhite,
-                            fontWeight: FontWeight.w500,
+                        child: NicknamePriorityRow(
+                          nickname: Text(
+                            isDeletedAccount ? '(탈퇴)$nickname' : nickname,
+                            style: CustomTextStyles.p1.copyWith(
+                              color: AppColors.textColorWhite,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (isNotificationMuted) ...[
-                        SizedBox(width: 4.w),
-                        Icon(
-                          AppIcons.alertOff,
-                          size: 14.sp,
-                          color: AppColors.chatLocationTimeMessage,
-                          semanticLabel: '알림 꺼짐',
-                        ),
-                      ],
-
-                      SizedBox(width: 8.h),
-
-                      // 장소
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: _locationMaxWidthPixels),
-                        child: Text(
-                          location,
-                          style: CustomTextStyles.p3.copyWith(
+                          nicknameSuffix: isNotificationMuted
+                              ? Padding(
+                                  padding: EdgeInsets.only(left: 4.w),
+                                  child: Icon(
+                                    AppIcons.alertOff,
+                                    size: 14.sp,
+                                    color: AppColors.chatLocationTimeMessage,
+                                    semanticLabel: '알림 꺼짐',
+                                  ),
+                                )
+                              : null,
+                          nicknameSuffixWidth: isNotificationMuted ? 4.w + 14.sp : 0,
+                          location: location,
+                          locationStyle: CustomTextStyles.p3.copyWith(
                             color: AppColors.chatLocationTimeMessage,
                             fontWeight: FontWeight.w500,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       SizedBox(width: 2.w),
