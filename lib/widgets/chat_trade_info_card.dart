@@ -61,7 +61,6 @@ class ChatTradeInfoCard extends StatelessWidget {
                   width: 48.w,
                   height: 48.w,
                   borderRadius: BorderRadius.circular(4.r),
-                  errorWidget: const SizedBox.shrink(),
                 ),
               ),
 
@@ -140,7 +139,6 @@ class ChatTradeInfoCard extends StatelessWidget {
               width: 48.w,
               height: 48.w,
               borderRadius: BorderRadius.circular(4.r),
-              errorWidget: const SizedBox.shrink(),
             ),
           ),
         ],

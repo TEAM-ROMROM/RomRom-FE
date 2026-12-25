@@ -80,7 +80,7 @@ class ChatInputBar extends StatelessWidget {
     final double borderRadius = lerpDouble(clampedHeight / 2, 20.r, t) ?? clampedHeight / 2;
 
     return Container(
-      padding: EdgeInsets.only(top: 8.h, left: 16.w, bottom: bottomPadding),
+      padding: EdgeInsets.only(top: 8.h, left: 16.w, right: 16.w, bottom: bottomPadding),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
