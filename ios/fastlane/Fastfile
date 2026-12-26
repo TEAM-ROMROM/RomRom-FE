@@ -94,6 +94,8 @@ def cancel_review_in_progress(app_id, decision, new_version, build_number, polic
     return false
   end
   submission.cancel_submission
+  # 대기열로 갈 때 "배포가 직접 취소함"의 근거
+  decision["canceled_at"] = Time.now.to_i
   UI.message("[store replace] canceled review of #{locked_version}, waiting for unlock")
   REVIEW_UNLOCK_POLL_COUNT.times do
     sleep(REVIEW_UNLOCK_POLL_SECONDS)
@@ -252,7 +254,7 @@ platform :ios do
           end
         end
         review_result = { "action" => decision["action"], "rule" => decision["rule"], "policy" => policy,
-                          "locked_version" => decision["locked_version"], "version" => app_ver, "build" => ENV["BUILD_NUMBER"], "summary" => summary }
+                          "locked_version" => decision["locked_version"], "canceled_at" => decision["canceled_at"], "version" => app_ver, "build" => ENV["BUILD_NUMBER"], "summary" => summary }
         # 대기열 태그는 심사 제출까지 요청한 릴리스 실행에서만 생김
         if decision["action"] == "queue"
           notes = Dir.glob(File.join(metadata_path, "*", "release_notes.txt")).to_h { |file| [File.basename(File.dirname(file)), File.read(file)] }

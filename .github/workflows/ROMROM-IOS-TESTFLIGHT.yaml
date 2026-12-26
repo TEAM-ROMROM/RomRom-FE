@@ -483,7 +483,10 @@ jobs:
           gem install fastlane --force
           cd ios
           # Fastfile 은 ios/fastlane/Fastfile (대기열 워크플로와 공용)
-          test -f fastlane/Fastfile
+          if [ ! -f fastlane/Fastfile ]; then
+            echo "::error title=Fastfile missing::ios/fastlane/Fastfile is not in this ref. Merge main into deploy first, then run again."
+            exit 1
+          fi
 
       - name: Note the built commit
         id: built_commit
