@@ -33,11 +33,11 @@
 # - project_type은 최초 설정 후 변경하지 마세요
 # - 버전은 항상 높은 버전으로 자동 동기화됩니다
 # ===================================================================
-version: "1.10.216"
-version_code: 470 # app build number
+version: "1.10.217"
+version_code: 471 # app build number
 project_type: "flutter" # spring, flutter, next, react, react-native, react-native-expo, node, python, basic
 metadata:
-  last_updated: "2026-12-26 17:40:46"
+  last_updated: "2026-12-26 19:06:35"
   last_updated_by: "Cassiiopeia"
   default_branch: "main"
   integrated_from: "SUH-DEVOPS-TEMPLATE"
@@ -52,7 +52,6 @@ metadata:
       merge_gate:
         code_consult: true
       synology: false
-
 store:
   # 심사 대기열 "확인 필요" 이슈의 담당자 (조직 레포는 지정 필요)
   queue_notify: Cassiiopeia
