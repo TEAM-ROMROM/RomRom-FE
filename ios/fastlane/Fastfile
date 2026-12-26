@@ -1,0 +1,338 @@
+default_platform(:ios)
+
+# >>> store-review — decisions come from store_review.py; this block only runs it and acts on the answer
+require "json"
+require "open3"
+
+STORE_REVIEW_POLICIES = ["auto", "replace", "queue", "hold"]
+# Wait for the unlock after cancel: every 10 seconds, 30 times (5 minutes max)
+REVIEW_UNLOCK_POLL_SECONDS = 10
+REVIEW_UNLOCK_POLL_COUNT = 30
+# App Store version states that accept a new build
+EDITABLE_VERSION_STATES = ["DEVELOPER_REJECTED", "PREPARE_FOR_SUBMISSION", "REJECTED", "METADATA_REJECTED"]
+# Right after a cancel ASC can still refuse the build: deliver is retried 5 times, 60 seconds apart
+SUBMIT_ATTEMPT_LIMIT = 5
+SUBMIT_RETRY_SECONDS = 60
+SUBMIT_RETRY_ERROR_TEXT = "current resource state"
+
+# Policy chosen by the workflow (STORE_REVIEW_POLICY). A typo stops the deploy: it decides whether a review is cancelled.
+# Without the variable (old workflow) the old repo variable STORE_REPLACE_IN_REVIEW=false still means "leave the review alone" (hold)
+def current_store_review_policy
+  policy = (ENV["STORE_REVIEW_POLICY"] || "").strip
+  policy = "hold" if policy.empty? && (ENV["STORE_REPLACE_IN_REVIEW"] || "").strip == "false"
+  policy = "auto" if policy.empty?
+  UI.user_error!("STORE_REVIEW_POLICY must be one of #{STORE_REVIEW_POLICIES.join(', ')} (got: '#{policy}')") unless STORE_REVIEW_POLICIES.include?(policy)
+  policy
+end
+
+# .github/scripts/store_review.py: the workspace copy installed with the workflows
+def store_review_script_path
+  workspace = ENV["GITHUB_WORKSPACE"] || File.expand_path("..", Dir.pwd)
+  File.join(workspace, ".github", "scripts", "store_review.py")
+end
+
+# Ask store_review.py what to do. Any problem answers skip: a review that cannot be read is never touched.
+def decide_store_review(app_id, new_version, policy, prepare_only)
+  script = store_review_script_path
+  skip = lambda do |why|
+    UI.important("[store review] #{why}")
+    { "action" => "skip", "rule" => "lookup_failed", "locked_version" => "unknown", "reason" => why,
+      "summary" => "lookup_failed: #{why} — #{new_version} is on TestFlight only" }
+  end
+  return skip.call("#{script} is missing (update the workflows), leaving any review untouched") unless File.file?(script)
+  env = { "ASC_KEY_ID" => ENV["APP_STORE_CONNECT_API_KEY_ID"].to_s, "ASC_ISSUER_ID" => ENV["APP_STORE_CONNECT_ISSUER_ID"].to_s,
+          "ASC_KEY_PATH" => ENV["API_KEY_PATH"].to_s }
+  args = ["python3", script, "decide", "--bundle-id", app_id, "--policy", policy, "--new-version", new_version.to_s]
+  args << "--prepare-only" if prepare_only
+  output, status = Open3.capture2(env, *args)
+  json_line = output.lines.reverse.find { |line| line.strip.start_with?("{") }
+  return skip.call("store_review.py decide failed (exit #{status.exitstatus})") if json_line.nil?
+  JSON.parse(json_line)
+rescue StandardError => e
+  skip.call("store_review.py decide failed (#{e.class})")
+end
+
+# True when no version is waiting for or in review (asked through the same script, so the lock states live in one place)
+def review_lock_cleared?(app_id)
+  decision = decide_store_review(app_id, nil, "hold", false)
+  decision["locked_version"].nil?
+end
+
+# True when the new build exists and finished processing (checked before anything is cancelled)
+def build_ready_to_submit?(app, version, build_number)
+  build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, build_number: build_number, platform: "IOS").first
+  !build.nil? && build.processing_state == "VALID"
+end
+
+# True when the cancel has settled: no submission is CANCELING, no version is locked and the edit version accepts a build
+def cancel_settled?(app, app_id)
+  return false unless app.get_review_submissions(filter: { state: "CANCELING", platform: "IOS" }).empty?
+  return false unless review_lock_cleared?(app_id)
+  version = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+  !version.nil? && EDITABLE_VERSION_STATES.include?(version.app_version_state || version.app_store_state)
+end
+
+# Check the new build > cancel the in-progress review submission > wait for the cancel to settle.
+# true when settled, else false (the caller queues the build)
+def cancel_review_in_progress(app_id, decision, new_version, build_number, policy)
+  locked_version = decision.fetch("locked_version")
+  app = Spaceship::ConnectAPI::App.find(app_id)
+  submission = app&.get_in_progress_review_submission(platform: Spaceship::ConnectAPI::Platform::IOS)
+  if submission.nil?
+    UI.important("[store replace] no in-progress review submission found for #{locked_version}")
+    return false
+  end
+  # 제출 객체를 고정한 후 실제 심사 버전과 상태를 다시 확인해 늦게 끝난 배포의 취소 방지
+  current = decide_store_review(app_id, new_version, policy, false)
+  unless current["action"] == "replace" && current["locked_version"] == locked_version &&
+         current["locked_state"] == decision["locked_state"]
+    UI.important("[store replace] review changed or no longer replaceable; keeping the submission")
+    return false
+  end
+  unless build_ready_to_submit?(app, new_version, build_number)
+    UI.important("[store replace] build #{new_version} (#{build_number}) is not ready to submit; keeping the submission")
+    return false
+  end
+  submission.cancel_submission
+  # 대기열로 갈 때 "배포가 직접 취소함"의 근거
+  decision["canceled_at"] = Time.now.to_i
+  UI.message("[store replace] canceled review of #{locked_version}, waiting for unlock")
+  REVIEW_UNLOCK_POLL_COUNT.times do
+    sleep(REVIEW_UNLOCK_POLL_SECONDS)
+    return true if cancel_settled?(app, app_id)
+  end
+  UI.important("[store replace] #{locked_version} still locked after cancel")
+  false
+rescue StandardError => e
+  UI.important("[store replace] cancel failed (#{e.class})")
+  false
+end
+
+# Result file for the deploy summary and the queue bookkeeping job (no file when STORE_REVIEW_RESULT_PATH is unset)
+def write_store_review_result(result)
+  path = (ENV["STORE_REVIEW_RESULT_PATH"] || "").strip
+  return if path.empty?
+  File.write(path, JSON.generate(result))
+end
+# <<< store-review
+
+platform :ios do
+  lane :deploy_appstore do
+    api_key = app_store_connect_api_key(
+      key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
+      issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
+      key_filepath: ENV["API_KEY_PATH"]
+    )
+
+    app_id = ENV["APP_IDENTIFIER"] || "com.alom.romrom"
+    # 배포 모드 (3가지):
+    #   testflight_only (기본) : TestFlight 업로드까지만
+    #   appstore_prepare       : TestFlight + ASC에 버전 생성·빌드 선택·What's New 채움
+    #                            → "제출 직전(Prepare for Submission)" 상태까지. 사람이 ASC에서 검토 후 Add for Review.
+    #   appstore_submit        : 위 전부 + 심사 자동 제출(submit_for_review)까지 완전 자동
+    # 플랫폼 공통 네이밍(store_*)과 iOS 전용 네이밍(testflight_only/appstore_*) 둘 다 호환
+    #   store_only    = testflight_only : TestFlight 업로드까지만
+    #   store_prepare = appstore_prepare: ASC 버전 준비(제출 직전)
+    #   store_submit  = appstore_submit : 심사 자동 제출
+    deploy_mode = (ENV["DEPLOY_MODE"] || "testflight_only").strip
+    prepare_appstore = ["appstore_prepare", "appstore_submit", "store_prepare", "store_submit"].include?(deploy_mode)
+    submit_to_appstore = ["appstore_submit", "store_submit"].include?(deploy_mode)
+    UI.message("🎛️  배포 모드: #{deploy_mode} (ASC 버전 준비: #{prepare_appstore} / 심사 자동제출: #{submit_to_appstore})")
+
+    # 1) TestFlight 업로드 (항상 수행)
+    #    ASC 준비/제출 모드(store_prepare/store_submit)면 deliver가 "방금 올린 그 빌드"를
+    #    선택해 같은 버전의 What's New와 정합성을 맞춰야 하므로, 빌드 처리 완료까지 대기한다.
+    #
+    #    ⚠️⚠️ Apple 빌드 처리(Processing) 지연 주의 ⚠️⚠️
+    #    pilot은 방금 업로드한 빌드가 App Store Connect에서 "Processing → Complete"가
+    #    될 때까지 기다린다(skip_waiting_for_build_processing: false).
+    #    이 Processing 시간은 100% Apple 서버 사정이며 통제 불가하다:
+    #      - 보통 5~15분, 그러나 때때로 30분~1시간 이상 걸릴 수 있다 (실측: build 174가 1시간+ 처리됨).
+    #      - 짧은 시간에 같은 앱 빌드를 연속 업로드하면 Apple 처리 큐가 밀려 더 길어질 수 있다.
+    #    → CI가 "TestFlight 배포" step에서 오래 멈춰 있어도 hang이 아니라 정상 대기다.
+    #       (TestFlight 화면의 Build Uploads에서 해당 빌드 status가 Processing인지 확인 가능)
+    #
+    #    📌 모드별 Processing 병목 정리:
+    #       - store_only    : Processing 대기 없음 (빌드만 업로드)             → 빠름, 병목 X
+    #       - store_prepare : Processing 완료까지 대기 후 deliver(제출 직전)    → ⚠️ 병목 O
+    #       - store_submit  : Processing 완료까지 대기 후 deliver(심사 제출)    → ⚠️ 병목 O
+    #       즉 3개 모드 중 ASC를 건드리는 2개(prepare/submit)는 Apple Processing 속도에 종속된다.
+    #       Processing이 안 끝나면 deliver가 빌드를 못 골라 "심사 직전"에도 도달 못 하고 계속 대기.
+    #       이건 코드로 못 줄이는 구조적 한계(Apple이 처리해줘야 진행 가능). 급할 땐 store_only 권장.
+    # 대기열 제출은 이미 TestFlight 에 있는 빌드: 업로드 없음
+    is_queued_submit = ENV["STORE_QUEUE_SUBMIT"] == "true"
+    unless is_queued_submit
+      pilot(
+        api_key: api_key,
+        app_identifier: app_id,                          # Bundle ID 명시 (비대화형 안전)
+        ipa: ENV["IPA_PATH"],
+        changelog: ENV["RELEASE_NOTES"],
+        skip_waiting_for_build_processing: !prepare_appstore,  # ASC 모드일 때만 처리 완료 대기
+        distribute_external: false,
+        notify_external_testers: false,
+        uses_non_exempt_encryption: false  # 암호화 규정 자동 설정
+      )
+    end
+    puts "✅ TESTFLIGHT 업로드 완료!"
+
+    # 2) App Store 버전 준비 (+ appstore_submit이면 심사 자동 제출)
+    #    버전 생성·빌드 선택·What's New(whatsNew) 채우기까지 해서 "제출 직전" 상태로 만든다.
+    #    appstore_submit 모드면 submit_for_review로 심사까지 자동 제출.
+    #    ⚠️ app_identifier(Bundle ID)를 반드시 넘긴다 — 없으면 deliver가
+    #       "Could not infer your App's Bundle Identifier"로 비대화형에서 crash (이슈 #931)
+    if prepare_appstore
+      app_ver = ENV["APP_VERSION"]
+      # '새로운 기능' 문구: 고정 문구 > CHANGELOG > 기본 문구 (공백만 있는 값은 없는 것으로 봄)
+      release_notes = (ENV["STORE_WHATS_NEW_OVERRIDE"] || "").strip
+      notes_source = "STORE_WHATS_NEW_OVERRIDE"
+      if release_notes.empty?
+        release_notes = (ENV["RELEASE_NOTES"] || "").strip
+        notes_source = "CHANGELOG"
+      end
+      if release_notes.empty?
+        release_notes = "버그를 수정하고 안정성을 개선했습니다."
+        notes_source = "기본 문구"
+      end
+      UI.message("📝 whatsNew 출처: #{notes_source}")
+
+      # ⭐ 4차 수정: whatsNew(릴리스 노트) 메타 디렉토리를 절대 경로로 생성.
+      #   App Store는 업데이트 버전 심사 제출 시 whatsNew를 필수로 요구한다.
+      #   ⚠️ 이전 실패(#173): 상대경로 "./fastlane/metadata"가 fastlane CWD와 어긋나
+      #      deliver가 release_notes를 못 읽어 whatsNew 공란 → 제출 거부.
+      #   해결: $GITHUB_WORKSPACE 기반 절대 경로로 File.write와 metadata_path를 일치시킴.
+      #   release_notes.txt만 만들고 다른 메타 파일은 안 만든다 → ASC 기존 메타(설명/키워드 등)는 보존.
+      workspace = ENV["GITHUB_WORKSPACE"] || Dir.pwd
+      metadata_path = File.join(workspace, "ios", "fastlane", "metadata")
+      require "fileutils"
+      # ⚠️ 로케일 디렉토리명은 fastlane deliver가 인정하는 코드만 가능.
+      #    한국어는 "ko" 가 유효 (ko-KR은 무효 — 실측 #175 실패: "Unsupported directory name(s) ... ko-KR").
+      #    유효 목록: ko, en-US, ja, zh-Hans 등. 필요시 DELIVER_LOCALES로 추가 (쉼표 구분).
+      locales = (ENV["DELIVER_LOCALES"] || "ko").split(",").map(&:strip).reject(&:empty?)
+      locales.each do |loc|
+        dir = File.join(metadata_path, loc)
+        FileUtils.mkdir_p(dir)
+        File.write(File.join(dir, "release_notes.txt"), release_notes)
+      end
+      UI.message("📝 whatsNew 메타 작성: #{release_notes}")
+
+      # ⭐ 심사 메모(Notes) 초기화: 이전 버전의 거절 대응 소명서가 ASC에서 자동 승계되어
+      #    매 버전 남는 문제 방지. review_information/notes.txt만 빈 내용으로 만들어 Notes만 비운다.
+      #    (demo_user/demo_password 등 다른 review_information 파일은 안 만듦 → 연락처·데모계정은 ASC 기존값 보존)
+      #    What's New(release_notes.txt)와 동일한 메타 디렉토리 방식 — 존재하는 파일만 deliver가 반영.
+      review_dir = File.join(metadata_path, "review_information")
+      FileUtils.mkdir_p(review_dir)
+      File.write(File.join(review_dir, "notes.txt"), "")
+      UI.message("🧹 심사 Notes 초기화 (review_information/notes.txt 공란)")
+
+      UI.message("📂 metadata_path=#{metadata_path}")
+      UI.message("📂 생성된 메타 파일:\n#{Dir.glob(File.join(metadata_path, '**', '*')).join("\n")}")
+
+      review_result = nil
+      # 앞 버전이 심사 대기면 취소 후 교체, 심사 중이면 대기열. 판정은 store_review.py (projectops)
+      if is_queued_submit
+        # 대기열: 저장해 둔 문구로 덮어쓴 뒤 바로 제출
+        queued = JSON.parse(File.read(ENV["STORE_QUEUE_PAYLOAD_PATH"]))
+        (queued["locale_notes"] || {}).each do |locale, text|
+          FileUtils.mkdir_p(File.join(metadata_path, locale))
+          File.write(File.join(metadata_path, locale, "release_notes.txt"), text)
+        end
+      elsif submit_to_appstore
+        Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+          key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
+          issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
+          filepath: ENV["API_KEY_PATH"]
+        )
+        policy = current_store_review_policy
+        decision = decide_store_review(app_id, app_ver, policy, false)
+        summary = decision["summary"]
+        if decision["action"] == "replace"
+          if cancel_review_in_progress(app_id, decision, app_ver, ENV["BUILD_NUMBER"], policy)
+            decision["action"] = "submit"
+          else
+            decision["action"] = "queue"
+            summary = decision["summary_cancel_failed"] || summary
+          end
+        end
+        review_result = { "action" => decision["action"], "rule" => decision["rule"], "policy" => policy,
+                          "locked_version" => decision["locked_version"], "canceled_at" => decision["canceled_at"], "version" => app_ver, "build" => ENV["BUILD_NUMBER"], "summary" => summary }
+        # 대기열 태그는 심사 제출까지 요청한 릴리스 실행에서만 생김
+        if decision["action"] == "queue"
+          notes = Dir.glob(File.join(metadata_path, "*", "release_notes.txt")).to_h { |file| [File.basename(File.dirname(file)), File.read(file)] }
+          review_result["payload"] = { "locale_notes" => notes }
+        end
+        # 제출 결과는 deliver 성공 뒤에 기록 (실패한 제출이 대기 태그를 지우지 않게)
+        write_store_review_result(review_result) unless decision["action"] == "submit"
+        UI.message("[store review] #{decision['action']} (#{policy}): #{summary}")
+        next unless decision["action"] == "submit"
+      else
+        write_store_review_result("action" => "prepare", "version" => app_ver, "build" => ENV["BUILD_NUMBER"], "summary" => "제출 직전까지만 준비")
+      end
+
+      # 취소 직후에는 빌드 연결이 잠시 거절될 수 있어 60초 간격 최대 5회 시도 (#1066)
+      deliver_attempt = 0
+      begin
+        deliver_attempt += 1
+        deliver(
+          api_key: api_key,
+          app_identifier: app_id,      # ⭐ Bundle ID 명시 (근본 원인 수정 — 미전달 시 crash)
+          app_version: app_ver,        # ⭐ 2차 수정 — 해당 버전의 editable App Store 버전 생성/선택
+          build_number: ENV["BUILD_NUMBER"],  # ⭐ 빌드 명시 선택 — skip_metadata:false면 자동선택을 건너뛰어
+                                              #    엉뚱한(이전) 빌드가 붙는 문제 방지 (실측 #176: 1.10.103에 build173 붙음)
+          submit_for_review: submit_to_appstore,  # appstore_submit이면 심사 자동제출, appstore_prepare면 제출 직전까지만
+          automatic_release: submit_to_appstore,  # 제출 모드에서만 심사통과 즉시 자동출시 설정
+          force: true,                 # CI 비대화형: HTML 미리보기 확인 건너뜀
+          run_precheck_before_submit: false, # precheck 비대화형 충돌 방지
+          skip_binary_upload: true,    # pilot으로 올린 빌드 사용 (재업로드 안 함)
+          skip_metadata: false,        # release_notes·marketing_url 처럼 있는 파일만 업로드, 나머지는 기존값 보존
+          metadata_path: metadata_path,
+          skip_screenshots: true,      # 스샷은 App Store Connect 웹에서 관리
+          # ⚠️ app_review_information은 의도적으로 넘기지 않는다 →
+          #    ASC에 이미 저장된 심사정보(연락처·데모계정 등)를 deliver가 건드리지 않고 그대로 보존.
+          #    (연락처/데모계정을 YAML에 하드코딩하지 않음 — 개인정보 노출 방지)
+          #    예전 거절 대응 Notes 삭제는 appstore_prepare 모드로 만든 뒤 ASC 화면에서 사람이 직접 처리.
+          precheck_include_in_app_purchases: false,
+          submission_information: {
+            add_id_info_uses_idfa: false  # 광고 식별자 미사용 (심사 질문 자동 응답)
+          }
+        )
+      rescue StandardError => error
+        if deliver_attempt < 5 && error.message.include?("current resource state")
+          UI.important("심사 제출 거절, 재시도 #{deliver_attempt}/5: #{error.message}")
+          sleep(60)
+          retry
+        end
+        puts "::error::iOS 심사 제출 실패 (v#{app_ver} build #{ENV['BUILD_NUMBER']}): App Store Connect 심사 상태 확인 필요" if submit_to_appstore
+        raise
+      end
+
+      write_store_review_result(review_result) if review_result
+
+
+      if submit_to_appstore
+        puts "✅ APP STORE 심사 자동 제출 완료!"
+      else
+        puts "✅ APP STORE 버전 준비 완료 (Prepare for Submission) — ASC에서 검토 후 'Add for Review' 버튼만 누르면 제출됩니다."
+      end
+    else
+      puts "⏭️  testflight_only 모드 — App Store 단계 건너뜀 (TestFlight 업로드만 완료)"
+    end
+  end
+
+  desc "심사 중이라 대기열에 둔 빌드 제출 (업로드 없음). STORE_QUEUE_PAYLOAD_PATH, APP_VERSION, BUILD_NUMBER"
+  lane :submit_queued do
+    app_store_connect_api_key(
+      key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
+      issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
+      key_filepath: ENV["API_KEY_PATH"]
+    )
+    UI.user_error!("APP_IDENTIFIER 환경변수가 필요합니다.") if ENV["APP_IDENTIFIER"].to_s.strip.empty?
+    UI.user_error!("STORE_QUEUE_PAYLOAD_PATH 가 없습니다.") unless File.file?(ENV["STORE_QUEUE_PAYLOAD_PATH"].to_s)
+    # 재검사 뒤 다른 심사가 시작됐으면 실패로 끝내 대기열 유지
+    UI.user_error!("심사 중이거나 상태를 읽지 못해 대기열 유지") unless review_lock_cleared?(ENV["APP_IDENTIFIER"])
+    ENV["STORE_QUEUE_SUBMIT"] = "true"
+    ENV["DEPLOY_MODE"] = "store_submit"
+    deploy_appstore
+    write_store_review_result("action" => "submit", "rule" => "queue_due", "version" => ENV["APP_VERSION"], "build" => ENV["BUILD_NUMBER"],
+                              "summary" => "queue_due: 심사가 끝나 대기 중인 #{ENV['APP_VERSION']} (#{ENV['BUILD_NUMBER']}) 제출")
+  end
+end
