@@ -52,3 +52,7 @@ metadata:
       merge_gate:
         code_consult: true
       synology: false
+
+store:
+  # 심사 대기열 "확인 필요" 이슈의 담당자 (조직 레포는 지정 필요)
+  queue_notify: Cassiiopeia
