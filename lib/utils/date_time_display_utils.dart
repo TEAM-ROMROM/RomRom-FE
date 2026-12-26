@@ -104,8 +104,3 @@ String formatAppointmentDateTime(DateTime appointmentAt) {
   final weekdayInitial = koreanWeekdayNames[local.weekday - 1].substring(0, 1);
   return '${local.month}월 ${local.day}일 ($weekdayInitial) ${formatMessageTime(local)}';
 }
-
-/// 기기 로컬 시각 > 서버 LocalDateTime 문자열 "2026-11-06T15:00:00" (시간대 표기 없음, 서버 KST 기준)
-String formatServerLocalDateTime(DateTime dateTime) {
-  return DateFormat("yyyy-MM-dd'T'HH:mm:ss").format(dateTime.toLocal());
-}

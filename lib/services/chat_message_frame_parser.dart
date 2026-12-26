@@ -1,3 +1,4 @@
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -56,8 +57,7 @@ ChatMessage parseChatRoomMessageFrame(StompFrame frame) {
   if (createdDate is int) {
     payloadTs = DateTime.fromMillisecondsSinceEpoch(createdDate, isUtc: true).toLocal();
   } else if (createdDate is String) {
-    final parsed = DateTime.tryParse(createdDate);
-    if (parsed != null) payloadTs = parsed.toLocal();
+    payloadTs = parseServerDateTime(createdDate);
   } else if (jsonBody['clientSentAt'] is int) {
     payloadTs = DateTime.fromMillisecondsSinceEpoch(jsonBody['clientSentAt'], isUtc: true).toLocal();
   }

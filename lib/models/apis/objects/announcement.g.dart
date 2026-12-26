@@ -7,8 +7,8 @@ part of 'announcement.dart';
 // **************************************************************************
 
 Announcement _$AnnouncementFromJson(Map<String, dynamic> json) => Announcement(
-  createdDate: json['createdDate'] == null ? null : DateTime.parse(json['createdDate'] as String),
-  updatedDate: json['updatedDate'] == null ? null : DateTime.parse(json['updatedDate'] as String),
+  createdDate: _$JsonConverterFromJson<String, DateTime>(json['createdDate'], const ServerDateTimeConverter().fromJson),
+  updatedDate: _$JsonConverterFromJson<String, DateTime>(json['updatedDate'], const ServerDateTimeConverter().fromJson),
   announcementId: json['announcementId'] as String?,
   title: json['title'] as String?,
   content: json['content'] as String?,
@@ -17,11 +17,17 @@ Announcement _$AnnouncementFromJson(Map<String, dynamic> json) => Announcement(
 );
 
 Map<String, dynamic> _$AnnouncementToJson(Announcement instance) => <String, dynamic>{
-  'createdDate': instance.createdDate?.toIso8601String(),
-  'updatedDate': instance.updatedDate?.toIso8601String(),
+  'createdDate': _$JsonConverterToJson<String, DateTime>(instance.createdDate, const ServerDateTimeConverter().toJson),
+  'updatedDate': _$JsonConverterToJson<String, DateTime>(instance.updatedDate, const ServerDateTimeConverter().toJson),
   'announcementId': instance.announcementId,
   'title': instance.title,
   'content': instance.content,
   'imageUrl': instance.imageUrl,
   'linkUrl': instance.linkUrl,
 };
+
+Value? _$JsonConverterFromJson<Json, Value>(Object? json, Value? Function(Json json) fromJson) =>
+    json == null ? null : fromJson(json as Json);
+
+Json? _$JsonConverterToJson<Json, Value>(Value? value, Json? Function(Value value) toJson) =>
+    value == null ? null : toJson(value);

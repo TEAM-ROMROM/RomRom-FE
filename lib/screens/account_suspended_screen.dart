@@ -1,3 +1,4 @@
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -54,7 +55,7 @@ class _AccountSuspendedScreenState extends State<AccountSuspendedScreen> {
   /// 영구 정지 여부 판별
   bool get _isPermanentBan {
     try {
-      final dateTime = DateTime.parse(widget.suspendedUntil);
+      final dateTime = parseServerDateTime(widget.suspendedUntil)!;
       return dateTime.year >= 2100;
     } catch (_) {
       return false;
@@ -64,7 +65,7 @@ class _AccountSuspendedScreenState extends State<AccountSuspendedScreen> {
   /// 제재 기간 포맷 (일시 정지용)
   String get _formattedSuspendedUntil {
     try {
-      final dateTime = DateTime.parse(widget.suspendedUntil);
+      final dateTime = parseServerDateTime(widget.suspendedUntil)!;
       return '${dateTime.year}.${dateTime.month.toString().padLeft(2, '0')}.${dateTime.day.toString().padLeft(2, '0')} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}까지';
     } catch (_) {
       return widget.suspendedUntil;

@@ -55,7 +55,7 @@ mixin _ChatRoomInitialLoad
       // 조회 최신 메시지 기준 안 읽음 계산 (보관분 병합 전 기록)
       final newestFetchedMessageId = _messages.firstOrNull?.chatMessageId;
       _applyLiveMessagesReceivedDuringLoad();
-      _restoreUnsentMessages();
+      unawaited(_restoreUnsentMessages());
       if (!isSubscribedBeforeFetch) unawaited(_resyncAfterFirstConnection());
 
       _startOpponentStatusPolling();

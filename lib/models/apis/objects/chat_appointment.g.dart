@@ -7,7 +7,10 @@ part of 'chat_appointment.dart';
 // **************************************************************************
 
 ChatAppointment _$ChatAppointmentFromJson(Map<String, dynamic> json) => ChatAppointment(
-  appointmentAt: json['appointmentAt'] == null ? null : DateTime.parse(json['appointmentAt'] as String),
+  appointmentAt: _$JsonConverterFromJson<String, DateTime>(
+    json['appointmentAt'],
+    const ServerDateTimeConverter().fromJson,
+  ),
   placeName: json['placeName'] as String?,
   latitude: (json['latitude'] as num?)?.toDouble(),
   longitude: (json['longitude'] as num?)?.toDouble(),
@@ -20,7 +23,10 @@ ChatAppointment _$ChatAppointmentFromJson(Map<String, dynamic> json) => ChatAppo
 );
 
 Map<String, dynamic> _$ChatAppointmentToJson(ChatAppointment instance) => <String, dynamic>{
-  'appointmentAt': instance.appointmentAt?.toIso8601String(),
+  'appointmentAt': _$JsonConverterToJson<String, DateTime>(
+    instance.appointmentAt,
+    const ServerDateTimeConverter().toJson,
+  ),
   'placeName': instance.placeName,
   'latitude': instance.latitude,
   'longitude': instance.longitude,
@@ -28,8 +34,14 @@ Map<String, dynamic> _$ChatAppointmentToJson(ChatAppointment instance) => <Strin
   'statusChangedMemberId': instance.statusChangedMemberId,
 };
 
+Value? _$JsonConverterFromJson<Json, Value>(Object? json, Value? Function(Json json) fromJson) =>
+    json == null ? null : fromJson(json as Json);
+
 const _$ChatAppointmentStatusEnumMap = {
   ChatAppointmentStatus.proposed: 'PROPOSED',
   ChatAppointmentStatus.accepted: 'ACCEPTED',
   ChatAppointmentStatus.canceled: 'CANCELED',
 };
+
+Json? _$JsonConverterToJson<Json, Value>(Value? value, Json? Function(Value value) toJson) =>
+    value == null ? null : toJson(value);

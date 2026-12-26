@@ -1,4 +1,5 @@
 // lib/models/apis/objects/notification_history.dart
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:romrom_fe/models/apis/objects/base_entity.dart';
 import 'package:romrom_fe/models/apis/objects/member.dart';
@@ -6,6 +7,7 @@ import 'package:romrom_fe/models/apis/objects/member.dart';
 part 'notification_history.g.dart';
 
 @JsonSerializable(explicitToJson: true)
+@ServerDateTimeConverter()
 class NotificationHistory extends BaseEntity {
   final String? notificationHistoryId;
   final Member? member;

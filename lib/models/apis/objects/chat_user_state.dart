@@ -1,10 +1,12 @@
 // lib/models/apis/objects/chat_user_state.dart
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'chat_user_state.g.dart';
 
 /// 채팅방 사용자 상태 (백엔드 ChatUserState 엔티티)
 @JsonSerializable(explicitToJson: true)
+@ServerDateTimeConverter()
 class ChatUserState {
   final DateTime? createdDate;
   final DateTime? updatedDate;

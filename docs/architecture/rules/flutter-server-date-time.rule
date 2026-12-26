@@ -1,0 +1,5 @@
+description=모델의 서버 시각은 server_date_time.dart 로만 해석 (DateTime.parse 는 시간대 없는 KST 를 기기 시각으로 읽음, 모델 클래스에 @ServerDateTimeConverter)
+paths=lib/models/
+extensions=.dart
+exclude=lib/models/location_verification_record.dart,lib/models/user_info.dart
+pattern=DateTime\.(try)?[pP]arse\(

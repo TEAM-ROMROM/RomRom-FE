@@ -21,6 +21,15 @@ class ChatUnsentMessageStore {
     }
   }
 
+  /// 본인 보관분 중 가장 먼저 보낸 시각 (꺼내지 않음, 없으면 null)
+  DateTime? earliestSentAt(String chatRoomId, {required String? memberId}) {
+    final sentTimes = [
+      for (final message in _messagesByRoomId[chatRoomId]?.values ?? const <ChatMessage>[])
+        if (message.senderId == memberId) message.createdDate!,
+    ]..sort();
+    return sentTimes.firstOrNull;
+  }
+
   /// 로그인한 회원이 방을 열 때: 본인 것만 꺼냄 (오래된 것부터), 다른 회원 것은 남김
   List<ChatMessage> take(String chatRoomId, {required String? memberId}) {
     _isAccepting = true;

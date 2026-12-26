@@ -1,9 +1,11 @@
 // lib/models/apis/requests/notification_history_request.dart
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'notification_history_request.g.dart';
 
 @JsonSerializable()
+@ServerDateTimeConverter()
 class NotificationHistoryRequest {
   String? notificationHistoryId;
   String? notificationType;

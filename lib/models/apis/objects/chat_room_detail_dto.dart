@@ -1,3 +1,4 @@
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:romrom_fe/enums/chat_room_type.dart';
 import 'package:romrom_fe/models/apis/objects/member.dart';
@@ -38,14 +39,9 @@ class ChatRoomDetailDto {
 
   Map<String, dynamic> toJson() => _$ChatRoomDetailDtoToJson(this);
 
-  static DateTime? _fromIsoString(Object? value) {
-    if (value is String && value.isNotEmpty) {
-      return DateTime.tryParse(value);
-    }
-    return null;
-  }
+  static DateTime? _fromIsoString(Object? value) => parseServerDateTime(value);
 
-  static String? _toIsoString(DateTime? dt) => dt?.toIso8601String();
+  static String? _toIsoString(DateTime? dt) => dt?.toUtc().toIso8601String();
 }
 
 /// ChatRoomDetailDto 복사 및 수정용 확장 메서드

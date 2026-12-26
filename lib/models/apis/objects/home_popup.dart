@@ -1,5 +1,7 @@
 // lib/models/apis/objects/home_popup.dart
 
+import 'package:romrom_fe/utils/server_date_time.dart';
+
 /// 홈 화면 공지·이벤트 팝업 (백엔드 HomePopup 엔티티, #749)
 /// 키 미확정 > 전 필드 nullable, 타입이 다른 값은 null 처리
 class HomePopup {
@@ -37,8 +39,8 @@ class HomePopup {
       linkUrl: _readText(json['linkUrl']),
       priority: _readInt(json['priority']),
       isActive: _readBool(json['isActive'] ?? json['active']),
-      startDate: _readDateTime(json['startDate']),
-      endDate: _readDateTime(json['endDate']),
+      startDate: parseServerDateTime(json['startDate']),
+      endDate: parseServerDateTime(json['endDate']),
     );
   }
 
@@ -52,15 +54,4 @@ class HomePopup {
   static int? _readInt(Object? value) => value is num ? value.toInt() : null;
 
   static bool? _readBool(Object? value) => value is bool ? value : null;
-
-  /// 날짜: ISO 문자열 또는 LocalDateTime 배열([yyyy, M, d, H, m, s]) > DateTime
-  static DateTime? _readDateTime(Object? value) {
-    if (value is String) return DateTime.tryParse(value);
-    if (value is List && value.length >= 3 && value.every((part) => part is int)) {
-      final parts = value.cast<int>();
-      int partAt(int index) => parts.length > index ? parts[index] : 0;
-      return DateTime(parts[0], parts[1], parts[2], partAt(3), partAt(4), partAt(5));
-    }
-    return null;
-  }
 }
