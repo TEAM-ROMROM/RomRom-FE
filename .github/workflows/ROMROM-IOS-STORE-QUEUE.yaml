@@ -25,6 +25,8 @@ on:
 
 permissions:
   contents: write
+  # 보류한 대기 빌드를 이슈로 알림
+  issues: write
 
 # One queue run at a time, never cancelled half way through a submission
 concurrency:
