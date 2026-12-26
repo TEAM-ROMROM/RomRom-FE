@@ -52,11 +52,7 @@ jobs:
           PR_NUMBER=${{ github.event.pull_request.number }}
           echo "🗑️ PR #$PR_NUMBER 본문 초기화 중..."
 
-          curl -s -H "Authorization: token ${{ secrets._GITHUB_PAT_TOKEN }}" \
-               -H "Content-Type: application/json" \
-               -X PATCH \
-               -d '{"body": ""}' \
-               "https://api.github.com/repos/${{ github.repository }}/pulls/${PR_NUMBER}"
+          echo "PR body is left as it is: notes are added, nothing is erased"
 
           echo "✅ PR 본문 초기화 완료"
 
