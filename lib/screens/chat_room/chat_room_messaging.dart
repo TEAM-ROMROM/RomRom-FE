@@ -195,7 +195,7 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
 
   /// 나갈 때 보관한 메시지 복원: 그 사이 서버에 저장된 것 제외 > 실패 표시 (다시 보내기·삭제)
   Future<void> _restoreUnsentMessages() async {
-    final earliestSentAt = ChatUnsentMessageStore.instance.earliestSentAt(widget.chatRoomId, memberId: _myMemberId);
+    final earliestSentAt = ChatUnsentMessageStore.instance.openRoom(widget.chatRoomId, memberId: _myMemberId);
     if (earliestSentAt == null) return;
     // 조회 중 화면을 나가도 잃지 않게 조회 뒤에 꺼냄
     final serverMessages = await _loadServerMessagesSince(earliestSentAt);
@@ -208,9 +208,12 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
       myMemberId: _myMemberId,
     );
     setState(() {
+      // 진입 때 잡은 안 읽음 구분선 유지 (_addLocalMessage 는 새 전송으로 보고 지움)
+      final unreadDividerMessageId = _firstUnreadMessageId;
       for (final message in undeliveredMessages) {
         _addLocalMessage(message, isSent: false);
       }
+      _firstUnreadMessageId = unreadDividerMessageId;
     });
   }
 

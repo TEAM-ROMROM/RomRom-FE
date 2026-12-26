@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:romrom_fe/enums/message_type.dart';
 import 'package:romrom_fe/models/apis/objects/chat_message.dart';
+import 'package:romrom_fe/services/chat_unsent_message_store.dart';
 import 'package:romrom_fe/utils/chat_room_message_rules.dart';
 
 void main() {
@@ -37,5 +38,17 @@ void main() {
 
       expect(result.any((m) => m.chatMessageId == 'local_123'), isTrue);
     });
+  });
+
+  test('로그아웃 > 재로그인 뒤 방을 열면 못 보낸 글 보관이 다시 켜진다', () {
+    final store = ChatUnsentMessageStore.instance;
+    store.endLoginSession(keepsMessages: false);
+
+    expect(store.openRoom('room', memberId: 'me'), isNull);
+    final sentAt = DateTime(2026, 12, 26, 14);
+    store.add('room', [ChatMessage(chatMessageId: 'local_1', senderId: 'me', createdDate: sentAt)]);
+
+    expect(store.openRoom('room', memberId: 'me'), sentAt);
+    expect(store.take('room', memberId: 'me').length, 1);
   });
 }
