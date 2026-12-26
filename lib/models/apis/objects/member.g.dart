@@ -7,8 +7,8 @@ part of 'member.dart';
 // **************************************************************************
 
 Member _$MemberFromJson(Map<String, dynamic> json) => Member(
-  createdDate: json['createdDate'] == null ? null : DateTime.parse(json['createdDate'] as String),
-  updatedDate: json['updatedDate'] == null ? null : DateTime.parse(json['updatedDate'] as String),
+  createdDate: _$JsonConverterFromJson<String, DateTime>(json['createdDate'], const ServerDateTimeConverter().fromJson),
+  updatedDate: _$JsonConverterFromJson<String, DateTime>(json['updatedDate'], const ServerDateTimeConverter().fromJson),
   memberId: json['memberId'] as String?,
   email: json['email'] as String?,
   nickname: json['nickname'] as String?,
@@ -16,7 +16,10 @@ Member _$MemberFromJson(Map<String, dynamic> json) => Member(
   profileUrl: json['profileUrl'] as String?,
   role: json['role'] as String?,
   accountStatus: json['accountStatus'] as String?,
-  lastActiveAt: json['lastActiveAt'] == null ? null : DateTime.parse(json['lastActiveAt'] as String),
+  lastActiveAt: _$JsonConverterFromJson<String, DateTime>(
+    json['lastActiveAt'],
+    const ServerDateTimeConverter().fromJson,
+  ),
   isFirstLogin: json['isFirstLogin'] as bool?,
   isItemCategorySaved: json['isItemCategorySaved'] as bool?,
   isFirstItemPosted: json['isFirstItemPosted'] as bool?,
@@ -40,8 +43,8 @@ Member _$MemberFromJson(Map<String, dynamic> json) => Member(
 );
 
 Map<String, dynamic> _$MemberToJson(Member instance) => <String, dynamic>{
-  'createdDate': instance.createdDate?.toIso8601String(),
-  'updatedDate': instance.updatedDate?.toIso8601String(),
+  'createdDate': _$JsonConverterToJson<String, DateTime>(instance.createdDate, const ServerDateTimeConverter().toJson),
+  'updatedDate': _$JsonConverterToJson<String, DateTime>(instance.updatedDate, const ServerDateTimeConverter().toJson),
   'memberId': instance.memberId,
   'email': instance.email,
   'nickname': instance.nickname,
@@ -49,7 +52,10 @@ Map<String, dynamic> _$MemberToJson(Member instance) => <String, dynamic>{
   'profileUrl': instance.profileUrl,
   'role': instance.role,
   'accountStatus': instance.accountStatus,
-  'lastActiveAt': instance.lastActiveAt?.toIso8601String(),
+  'lastActiveAt': _$JsonConverterToJson<String, DateTime>(
+    instance.lastActiveAt,
+    const ServerDateTimeConverter().toJson,
+  ),
   'isFirstLogin': instance.isFirstLogin,
   'isItemCategorySaved': instance.isItemCategorySaved,
   'isFirstItemPosted': instance.isFirstItemPosted,
@@ -71,3 +77,9 @@ Map<String, dynamic> _$MemberToJson(Member instance) => <String, dynamic>{
   'isBlocked': instance.isBlocked,
   'locationAddress': instance.locationAddress,
 };
+
+Value? _$JsonConverterFromJson<Json, Value>(Object? json, Value? Function(Json json) fromJson) =>
+    json == null ? null : fromJson(json as Json);
+
+Json? _$JsonConverterToJson<Json, Value>(Value? value, Json? Function(Value value) toJson) =>
+    value == null ? null : toJson(value);

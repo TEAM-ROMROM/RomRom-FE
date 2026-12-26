@@ -1,4 +1,5 @@
 // lib/models/apis/responses/trade_response.dart
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:romrom_fe/enums/item_trade_option.dart';
 import 'package:romrom_fe/enums/sent_request_progress.dart';
@@ -38,6 +39,7 @@ class TradeResponse {
 }
 
 @JsonSerializable(explicitToJson: true)
+@ServerDateTimeConverter()
 class TradeRequestHistory extends BaseEntity {
   final String? tradeRequestHistoryId;
 
@@ -163,6 +165,7 @@ class PagedItem {
 
 /// Individual trade review
 @JsonSerializable(explicitToJson: true)
+@ServerDateTimeConverter()
 class TradeReview extends BaseEntity {
   final String? tradeReviewId;
   final TradeRequestHistory? tradeRequestHistory;

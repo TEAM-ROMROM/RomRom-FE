@@ -1,4 +1,5 @@
 // lib/models/apis/objects/item.dart
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:romrom_fe/models/apis/objects/base_entity.dart';
 import 'package:romrom_fe/models/apis/objects/member.dart';
@@ -7,6 +8,7 @@ import 'package:romrom_fe/models/apis/objects/item_image.dart';
 part 'item.g.dart';
 
 @JsonSerializable(explicitToJson: true)
+@ServerDateTimeConverter()
 class Item extends BaseEntity {
   final String? itemId;
   final Member? member;

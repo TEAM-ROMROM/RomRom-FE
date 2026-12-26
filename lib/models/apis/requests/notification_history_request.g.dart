@@ -13,7 +13,10 @@ NotificationHistoryRequest _$NotificationHistoryRequestFromJson(Map<String, dyna
       title: json['title'] as String?,
       body: json['body'] as String?,
       payload: json['payload'] as Map<String, dynamic>?,
-      publishedAt: json['publishedAt'] == null ? null : DateTime.parse(json['publishedAt'] as String),
+      publishedAt: _$JsonConverterFromJson<String, DateTime>(
+        json['publishedAt'],
+        const ServerDateTimeConverter().fromJson,
+      ),
       pageNumber: (json['pageNumber'] as num?)?.toInt() ?? 0,
       pageSize: (json['pageSize'] as num?)?.toInt() ?? 10,
     );
@@ -24,7 +27,13 @@ Map<String, dynamic> _$NotificationHistoryRequestToJson(NotificationHistoryReque
   'title': instance.title,
   'body': instance.body,
   'payload': instance.payload,
-  'publishedAt': instance.publishedAt?.toIso8601String(),
+  'publishedAt': _$JsonConverterToJson<String, DateTime>(instance.publishedAt, const ServerDateTimeConverter().toJson),
   'pageNumber': instance.pageNumber,
   'pageSize': instance.pageSize,
 };
+
+Value? _$JsonConverterFromJson<Json, Value>(Object? json, Value? Function(Json json) fromJson) =>
+    json == null ? null : fromJson(json as Json);
+
+Json? _$JsonConverterToJson<Json, Value>(Value? value, Json? Function(Value value) toJson) =>
+    value == null ? null : toJson(value);

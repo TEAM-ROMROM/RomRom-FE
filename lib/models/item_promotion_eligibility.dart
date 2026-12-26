@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:romrom_fe/utils/server_date_time.dart';
 
 /// 롬업 사전 자격 (서버 /api/item/promote/eligibility): 가능 여부, 불가 사유 errorCode, 남은 횟수, 다음 가능 시각
 @immutable
@@ -26,7 +27,7 @@ class ItemPromotionEligibility {
       isEligible: isEligible,
       ineligibleReason: json['ineligibleReason'] as String?,
       remainingDailyPromotionCount: remainingDailyPromotionCount is num ? remainingDailyPromotionCount.toInt() : null,
-      nextAvailableAt: DateTime.tryParse(json['nextAvailableAt']?.toString() ?? ''),
+      nextAvailableAt: parseServerDateTime(json['nextAvailableAt']?.toString()),
     );
   }
 }

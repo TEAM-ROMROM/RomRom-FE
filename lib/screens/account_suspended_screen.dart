@@ -1,3 +1,4 @@
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -11,7 +12,7 @@ import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:romrom_fe/utils/support_email_launcher.dart';
 
 /// 제재된 사용자 안내 화면
-/// suspendedUntil >= 2100-01-01 이면 영구 정지, 아니면 일시 정지
+/// suspendedUntil >= 2100-01-01 (KST) 이면 영구 정지, 아니면 일시 정지
 class AccountSuspendedScreen extends StatefulWidget {
   final String suspendReason;
   final String suspendedUntil;
@@ -54,8 +55,9 @@ class _AccountSuspendedScreenState extends State<AccountSuspendedScreen> {
   /// 영구 정지 여부 판별
   bool get _isPermanentBan {
     try {
-      final dateTime = DateTime.parse(widget.suspendedUntil);
-      return dateTime.year >= 2100;
+      final dateTime = parseServerDateTime(widget.suspendedUntil)!;
+      // 서버 기준 시각과 비교 (연도 비교는 시간대에 따라 2099-12-31 이 됨)
+      return !dateTime.isBefore(parseServerDateTime('2100-01-01T00:00:00')!);
     } catch (_) {
       return false;
     }
@@ -64,7 +66,7 @@ class _AccountSuspendedScreenState extends State<AccountSuspendedScreen> {
   /// 제재 기간 포맷 (일시 정지용)
   String get _formattedSuspendedUntil {
     try {
-      final dateTime = DateTime.parse(widget.suspendedUntil);
+      final dateTime = parseServerDateTime(widget.suspendedUntil)!;
       return '${dateTime.year}.${dateTime.month.toString().padLeft(2, '0')}.${dateTime.day.toString().padLeft(2, '0')} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}까지';
     } catch (_) {
       return widget.suspendedUntil;

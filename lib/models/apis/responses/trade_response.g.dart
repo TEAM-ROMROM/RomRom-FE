@@ -46,15 +46,15 @@ TradeRequestHistory _$TradeRequestHistoryFromJson(Map<String, dynamic> json) => 
   chatRoomId: json['chatRoomId'] as String?,
   extraChargeAmount: (json['extraChargeAmount'] as num?)?.toInt(),
   requestMessage: json['requestMessage'] as String?,
-  checkedAt: json['checkedAt'] == null ? null : DateTime.parse(json['checkedAt'] as String),
-  rejectedAt: json['rejectedAt'] == null ? null : DateTime.parse(json['rejectedAt'] as String),
-  createdDate: json['createdDate'] == null ? null : DateTime.parse(json['createdDate'] as String),
-  updatedDate: json['updatedDate'] == null ? null : DateTime.parse(json['updatedDate'] as String),
+  checkedAt: _$JsonConverterFromJson<String, DateTime>(json['checkedAt'], const ServerDateTimeConverter().fromJson),
+  rejectedAt: _$JsonConverterFromJson<String, DateTime>(json['rejectedAt'], const ServerDateTimeConverter().fromJson),
+  createdDate: _$JsonConverterFromJson<String, DateTime>(json['createdDate'], const ServerDateTimeConverter().fromJson),
+  updatedDate: _$JsonConverterFromJson<String, DateTime>(json['updatedDate'], const ServerDateTimeConverter().fromJson),
 );
 
 Map<String, dynamic> _$TradeRequestHistoryToJson(TradeRequestHistory instance) => <String, dynamic>{
-  'createdDate': instance.createdDate?.toIso8601String(),
-  'updatedDate': instance.updatedDate?.toIso8601String(),
+  'createdDate': _$JsonConverterToJson<String, DateTime>(instance.createdDate, const ServerDateTimeConverter().toJson),
+  'updatedDate': _$JsonConverterToJson<String, DateTime>(instance.updatedDate, const ServerDateTimeConverter().toJson),
   'tradeRequestHistoryId': instance.tradeRequestHistoryId,
   'takeItem': _itemToJson(instance.takeItem),
   'giveItem': _itemToJson(instance.giveItem),
@@ -64,9 +64,15 @@ Map<String, dynamic> _$TradeRequestHistoryToJson(TradeRequestHistory instance) =
   'chatRoomId': instance.chatRoomId,
   'extraChargeAmount': instance.extraChargeAmount,
   'requestMessage': instance.requestMessage,
-  'checkedAt': instance.checkedAt?.toIso8601String(),
-  'rejectedAt': instance.rejectedAt?.toIso8601String(),
+  'checkedAt': _$JsonConverterToJson<String, DateTime>(instance.checkedAt, const ServerDateTimeConverter().toJson),
+  'rejectedAt': _$JsonConverterToJson<String, DateTime>(instance.rejectedAt, const ServerDateTimeConverter().toJson),
 };
+
+Value? _$JsonConverterFromJson<Json, Value>(Object? json, Value? Function(Json json) fromJson) =>
+    json == null ? null : fromJson(json as Json);
+
+Json? _$JsonConverterToJson<Json, Value>(Value? value, Json? Function(Value value) toJson) =>
+    value == null ? null : toJson(value);
 
 PagedTradeRequestHistory _$PagedTradeRequestHistoryFromJson(Map<String, dynamic> json) => PagedTradeRequestHistory(
   content: _tradeHistoryListFromJson(json['content']),
@@ -102,13 +108,13 @@ TradeReview _$TradeReviewFromJson(Map<String, dynamic> json) => TradeReview(
   tradeReviewRating: json['tradeReviewRating'] as String?,
   tradeReviewTags: (json['tradeReviewTags'] as List<dynamic>?)?.map((e) => e as String).toList(),
   reviewComment: json['reviewComment'] as String?,
-  createdDate: json['createdDate'] == null ? null : DateTime.parse(json['createdDate'] as String),
-  updatedDate: json['updatedDate'] == null ? null : DateTime.parse(json['updatedDate'] as String),
+  createdDate: _$JsonConverterFromJson<String, DateTime>(json['createdDate'], const ServerDateTimeConverter().fromJson),
+  updatedDate: _$JsonConverterFromJson<String, DateTime>(json['updatedDate'], const ServerDateTimeConverter().fromJson),
 );
 
 Map<String, dynamic> _$TradeReviewToJson(TradeReview instance) => <String, dynamic>{
-  'createdDate': instance.createdDate?.toIso8601String(),
-  'updatedDate': instance.updatedDate?.toIso8601String(),
+  'createdDate': _$JsonConverterToJson<String, DateTime>(instance.createdDate, const ServerDateTimeConverter().toJson),
+  'updatedDate': _$JsonConverterToJson<String, DateTime>(instance.updatedDate, const ServerDateTimeConverter().toJson),
   'tradeReviewId': instance.tradeReviewId,
   'tradeRequestHistory': instance.tradeRequestHistory?.toJson(),
   'reviewerMember': instance.reviewerMember?.toJson(),

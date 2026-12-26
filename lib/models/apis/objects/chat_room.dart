@@ -1,4 +1,5 @@
 // lib/models/apis/objects/chat_room.dart
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:romrom_fe/models/apis/objects/base_entity.dart';
 import 'package:romrom_fe/models/apis/objects/member.dart';
@@ -8,6 +9,7 @@ part 'chat_room.g.dart';
 
 /// 채팅방 모델 (백엔드 ChatRoom 엔티티)
 @JsonSerializable(explicitToJson: true)
+@ServerDateTimeConverter()
 class ChatRoom extends BaseEntity {
   final String? chatRoomId;
   final Member? tradeReceiver; // 거래 요청 받은 사람

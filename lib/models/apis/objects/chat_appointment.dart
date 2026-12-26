@@ -1,3 +1,4 @@
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:romrom_fe/enums/chat_appointment_status.dart';
 
@@ -5,6 +6,7 @@ part 'chat_appointment.g.dart';
 
 /// 약속 카드 정보 (ChatMessage.appointment, TEXT 메시지에 붙는 추가 필드)
 @JsonSerializable()
+@ServerDateTimeConverter()
 class ChatAppointment {
   // 약속 일시 (서버 KST LocalDateTime > 기기 로컬 시각)
   final DateTime? appointmentAt;

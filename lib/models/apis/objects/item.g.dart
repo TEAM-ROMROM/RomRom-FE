@@ -7,8 +7,8 @@ part of 'item.dart';
 // **************************************************************************
 
 Item _$ItemFromJson(Map<String, dynamic> json) => Item(
-  createdDate: json['createdDate'] == null ? null : DateTime.parse(json['createdDate'] as String),
-  updatedDate: json['updatedDate'] == null ? null : DateTime.parse(json['updatedDate'] as String),
+  createdDate: _$JsonConverterFromJson<String, DateTime>(json['createdDate'], const ServerDateTimeConverter().fromJson),
+  updatedDate: _$JsonConverterFromJson<String, DateTime>(json['updatedDate'], const ServerDateTimeConverter().fromJson),
   itemId: json['itemId'] as String?,
   member: json['member'] == null ? null : Member.fromJson(json['member'] as Map<String, dynamic>),
   itemImages: (json['itemImages'] as List<dynamic>?)
@@ -26,7 +26,10 @@ Item _$ItemFromJson(Map<String, dynamic> json) => Item(
   latitude: (json['latitude'] as num?)?.toDouble(),
   isAiPredictedPrice: json['isAiPredictedPrice'] as bool?,
   wantedItemCategories: (json['wantedItemCategories'] as List<dynamic>?)?.map((e) => e as String).toList(),
-  promotionExpiresAt: json['promotionExpiresAt'] == null ? null : DateTime.parse(json['promotionExpiresAt'] as String),
+  promotionExpiresAt: _$JsonConverterFromJson<String, DateTime>(
+    json['promotionExpiresAt'],
+    const ServerDateTimeConverter().fromJson,
+  ),
   isPromoted: json['isPromoted'] as bool?,
   isLiked: json['isLiked'] as bool?,
   isReserved: json['isReserved'] as bool?,
@@ -34,8 +37,8 @@ Item _$ItemFromJson(Map<String, dynamic> json) => Item(
 );
 
 Map<String, dynamic> _$ItemToJson(Item instance) => <String, dynamic>{
-  'createdDate': instance.createdDate?.toIso8601String(),
-  'updatedDate': instance.updatedDate?.toIso8601String(),
+  'createdDate': _$JsonConverterToJson<String, DateTime>(instance.createdDate, const ServerDateTimeConverter().toJson),
+  'updatedDate': _$JsonConverterToJson<String, DateTime>(instance.updatedDate, const ServerDateTimeConverter().toJson),
   'itemId': instance.itemId,
   'member': instance.member?.toJson(),
   'itemImages': instance.itemImages?.map((e) => e.toJson()).toList(),
@@ -51,9 +54,18 @@ Map<String, dynamic> _$ItemToJson(Item instance) => <String, dynamic>{
   'latitude': instance.latitude,
   'isAiPredictedPrice': instance.isAiPredictedPrice,
   'wantedItemCategories': instance.wantedItemCategories,
-  'promotionExpiresAt': instance.promotionExpiresAt?.toIso8601String(),
+  'promotionExpiresAt': _$JsonConverterToJson<String, DateTime>(
+    instance.promotionExpiresAt,
+    const ServerDateTimeConverter().toJson,
+  ),
   'isPromoted': instance.isPromoted,
   'isLiked': instance.isLiked,
   'isReserved': instance.isReserved,
   'address': instance.address,
 };
+
+Value? _$JsonConverterFromJson<Json, Value>(Object? json, Value? Function(Json json) fromJson) =>
+    json == null ? null : fromJson(json as Json);
+
+Json? _$JsonConverterToJson<Json, Value>(Value? value, Json? Function(Value value) toJson) =>
+    value == null ? null : toJson(value);

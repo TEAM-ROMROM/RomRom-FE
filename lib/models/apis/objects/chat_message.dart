@@ -1,4 +1,5 @@
 // lib/models/apis/objects/chat_message.dart
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:romrom_fe/enums/message_type.dart';
 import 'package:romrom_fe/models/apis/objects/base_entity.dart';
@@ -8,6 +9,7 @@ part 'chat_message.g.dart';
 
 /// 채팅 메시지 모델 (MongoDB)
 @JsonSerializable(explicitToJson: true)
+@ServerDateTimeConverter()
 class ChatMessage extends BaseEntity {
   final String? chatMessageId;
   final String? chatRoomId;

@@ -21,9 +21,18 @@ class ChatUnsentMessageStore {
     }
   }
 
-  /// 로그인한 회원이 방을 열 때: 본인 것만 꺼냄 (오래된 것부터), 다른 회원 것은 남김
-  List<ChatMessage> take(String chatRoomId, {required String? memberId}) {
+  /// 방 열기: 보관 다시 받기 (로그아웃 뒤 재로그인) > 본인 보관분 중 가장 먼저 보낸 시각 (꺼내지 않음, 없으면 null)
+  DateTime? openRoom(String chatRoomId, {required String? memberId}) {
     _isAccepting = true;
+    final sentTimes = [
+      for (final message in _messagesByRoomId[chatRoomId]?.values ?? const <ChatMessage>[])
+        if (message.senderId == memberId) message.createdDate!,
+    ]..sort();
+    return sentTimes.firstOrNull;
+  }
+
+  /// 본인 것만 꺼냄 (오래된 것부터), 다른 회원 것은 남김
+  List<ChatMessage> take(String chatRoomId, {required String? memberId}) {
     final roomMessages = _messagesByRoomId[chatRoomId];
     if (roomMessages == null || memberId == null) return [];
     final ownMessages = roomMessages.values.where((message) => message.senderId == memberId).toList();

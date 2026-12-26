@@ -1,10 +1,12 @@
 // lib/models/apis/objects/member_location.dart
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:romrom_fe/models/apis/objects/base_entity.dart';
 
 part 'member_location.g.dart';
 
 @JsonSerializable(explicitToJson: true)
+@ServerDateTimeConverter()
 class MemberLocation extends BaseEntity {
   final String? memberLocationId;
   final String? member;

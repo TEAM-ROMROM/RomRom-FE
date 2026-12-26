@@ -1,3 +1,4 @@
+import 'package:romrom_fe/utils/server_date_time.dart';
 import 'package:flutter/foundation.dart';
 import 'package:romrom_fe/enums/chat_recommended_action.dart';
 
@@ -31,7 +32,7 @@ class ChatActionRecommendation {
     action: ChatRecommendedAction.fromServerName(json['action'] as String?),
     reason: json['reason'] as String?,
     basedOnMessageId: json['basedOnMessageId'] as String?,
-    createdDate: parseRecommendationCreatedDate(json['createdDate']),
+    createdDate: parseServerDateTime(json['createdDate']),
   );
 
   Map<String, dynamic> toJson() => {
@@ -40,7 +41,7 @@ class ChatActionRecommendation {
     'action': action.serverName,
     'reason': reason,
     'basedOnMessageId': basedOnMessageId,
-    'createdDate': createdDate?.toIso8601String(),
+    'createdDate': createdDate?.toUtc().toIso8601String(),
   };
 
   /// 같은 추천 식별 키: {basedOnMessageId}:{action} (닫은 추천 재노출 방지용)
@@ -63,16 +64,4 @@ class ChatActionRecommendation {
   @override
   String toString() =>
       'ChatActionRecommendation(chatRoomId: $chatRoomId, action: ${action.serverName}, basedOnMessageId: $basedOnMessageId)';
-}
-
-/// 추천 생성 시각 파싱: ISO 문자열 · Jackson 배열 [년,월,일,시,분,초] · epoch ms (그 외 null)
-DateTime? parseRecommendationCreatedDate(Object? value) {
-  if (value is String) return DateTime.tryParse(value);
-  if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
-  if (value is List && value.length >= 3 && value.every((part) => part is int)) {
-    final parts = value.cast<int>();
-    int partAt(int index) => index < parts.length ? parts[index] : 0;
-    return DateTime(parts[0], parts[1], parts[2], partAt(3), partAt(4), partAt(5));
-  }
-  return null;
 }

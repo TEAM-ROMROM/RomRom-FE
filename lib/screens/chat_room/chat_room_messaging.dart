@@ -6,6 +6,8 @@ const Duration _wsImageFetchBatchDelay = Duration(milliseconds: 500);
 // 서버 에코 대기 시간 (초과 시 전송 실패 표시)
 const Duration _sendEchoTimeout = Duration(seconds: 10);
 
+// 보관 메시지 비교용으로 거슬러 조회할 최대 페이지 (50건씩)
+const int _maxUnsentLookupPages = 20;
 const String _imageMessageContent = '사진을 보냈습니다.';
 const String _sendFailedMessage = '메시지를 보내지 못했어요. 연결 상태를 확인해 주세요.';
 
@@ -192,19 +194,49 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
   }
 
   /// 나갈 때 보관한 메시지 복원: 그 사이 서버에 저장된 것 제외 > 실패 표시 (다시 보내기·삭제)
-  void _restoreUnsentMessages() {
+  Future<void> _restoreUnsentMessages() async {
+    final earliestSentAt = ChatUnsentMessageStore.instance.openRoom(widget.chatRoomId, memberId: _myMemberId);
+    if (earliestSentAt == null) return;
+    // 조회 중 화면을 나가도 잃지 않게 조회 뒤에 꺼냄
+    final serverMessages = await _loadServerMessagesSince(earliestSentAt);
+    if (!mounted) return;
     final unsentMessages = ChatUnsentMessageStore.instance.take(widget.chatRoomId, memberId: _myMemberId);
     if (unsentMessages.isEmpty) return;
     final undeliveredMessages = findUndeliveredMessages(
       unsentMessages: unsentMessages,
-      serverMessages: _messages,
+      serverMessages: appendOlderMessages(current: _messages, olderMessages: serverMessages),
       myMemberId: _myMemberId,
     );
     setState(() {
+      // 진입 때 잡은 안 읽음 구분선 유지 (_addLocalMessage 는 새 전송으로 보고 지움)
+      final unreadDividerMessageId = _firstUnreadMessageId;
       for (final message in undeliveredMessages) {
         _addLocalMessage(message, isSent: false);
       }
+      _firstUnreadMessageId = unreadDividerMessageId;
     });
+  }
+
+  /// 비교용 서버 메시지: 첫 페이지 + 보낸 시각까지 거슬러 조회 (화면 목록은 그대로, 조회 실패 > 받은 데까지)
+  Future<List<ChatMessage>> _loadServerMessagesSince(DateTime sentAt) async {
+    final oldestNeededAt = sentAt.subtract(unsentMessageClockTolerance);
+    var serverMessages = List<ChatMessage>.of(_messages);
+    var hasMore = _hasMoreOlderMessages;
+    try {
+      for (var pageNumber = 1; hasMore && pageNumber <= _maxUnsentLookupPages; pageNumber++) {
+        if (serverMessages.lastOrNull?.createdDate?.isBefore(oldestNeededAt) ?? false) break;
+        final response = await _chatRepository.getChatMessages(
+          chatRoomId: widget.chatRoomId,
+          pageNumber: pageNumber,
+          pageSize: chatMessagePageSize,
+        );
+        serverMessages = appendOlderMessages(current: serverMessages, olderMessages: response.messages?.content ?? []);
+        hasMore = !(response.messages?.last ?? true);
+      }
+    } catch (e) {
+      debugPrint('[ChatRoom] 보관 메시지 비교용 조회 실패: $e');
+    }
+    return serverMessages;
   }
 
   /// 대체된 원래 메시지 보관 (에코 대기 한도 지난 것은 정리)
