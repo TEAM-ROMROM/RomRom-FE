@@ -98,12 +98,10 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
       chatMessageId: buildLocalMessageId(prefix: localMessageIdPrefix),
       imageUrls: imageUrls,
     );
-    _trySendOverWebSocket(message);
-    ChatUnsentMessageStore.instance.add(
-      widget.chatRoomId,
-      [message],
-      sentAfterById: {message.chatMessageId!: sentAfter},
-    );
+    final records = ChatUnsentMessageStore.instance.records(widget.chatRoomId);
+    records.sentAfterByLocalId[message.chatMessageId!] = sentAfter;
+    if (_trySendOverWebSocket(message)) records.transmittedLocalIds.add(message.chatMessageId!);
+    ChatUnsentMessageStore.instance.add(widget.chatRoomId, [message]);
   }
 
   /// 채팅방 밖에서 업로드가 실패 > 지금 보고 있는 화면 위에 알림 (말없이 사라지지 않게)

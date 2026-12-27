@@ -53,26 +53,27 @@ void main() {
     expect(store.take('room', memberId: 'me').length, 1);
   });
 
-  test('전달 확인: 기기 시계와 무관, 보낼 때 알던 서버 메시지 이후만 후보 (#1149)', () {
-    ChatMessage text(String id, DateTime createdDate) => ChatMessage(
+  test('전달 확인: 남은 로컬을 한 번에 짝짓고 확정한 서버 메시지는 다시 쓰지 않음 (#1149)', () {
+    ChatMessage text(String id, int minute) => ChatMessage(
       chatRoomId: 'room',
       chatMessageId: id,
       senderId: 'me',
       content: '네',
       type: MessageType.text,
-      createdDate: createdDate,
+      createdDate: DateTime(2026, 1, 1, 12, minute),
     );
-    final sentAfter = DateTime(2026, 1, 1, 12);
-    // 기기 시계가 1시간 빠른 상태로 만든 로컬 메시지
-    final unsent = text('local_1', sentAfter.add(const Duration(hours: 1)));
-    List<ChatMessage> undelivered(ChatMessage server) => findUndeliveredMessages(
-      unsentMessages: [unsent],
-      serverMessages: [server],
-      myMemberId: 'me',
-      sentAfterById: {'local_1': sentAfter},
-    );
+    // 기기 시계가 빠른 상태(로컬 40분대)로 만든 두 글, 보낼 때 최신 서버 메시지는 0분
+    final locals = [text('local_1', 40), text('local_2', 41)];
+    final records = ChatSendRecords()
+      ..sentAfterByLocalId.addAll({'local_1': DateTime(2026, 1, 1, 12), 'local_2': DateTime(2026, 1, 1, 12)});
+    Set<String> claim(List<ChatMessage> server) =>
+        records.claimDelivered(localMessages: locals, serverMessages: server, myMemberId: 'me');
 
-    expect(undelivered(text('new', sentAfter.add(const Duration(seconds: 3)))), isEmpty);
-    expect(undelivered(text('old', sentAfter)), [unsent]);
+    // 보내기 전부터 있던 같은 문구는 후보 아님
+    expect(claim([text('old', 0)]), isEmpty);
+    expect(claim([text('first', 1)]), {'local_1'});
+    locals.removeAt(0);
+    expect(claim([text('first', 1)]), isEmpty);
+    expect(claim([text('second', 2), text('first', 1)]), {'local_2'});
   });
 }

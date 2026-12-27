@@ -1,4 +1,5 @@
 import 'package:romrom_fe/models/apis/objects/chat_message.dart';
+import 'package:romrom_fe/utils/chat_message_send_rules.dart';
 
 /// 채팅방을 나갈 때 확정되지 않은 내 메시지 보관: 방 ID별, 앱 실행 동안만, 보낸 회원에게만 돌려줌
 /// 로그인 종료 > 로그아웃·정지·탈퇴는 비우고 새 보관 중단, 세션 만료는 보관 유지
@@ -7,22 +8,21 @@ class ChatUnsentMessageStore {
   static final ChatUnsentMessageStore instance = ChatUnsentMessageStore._();
 
   final Map<String, Map<String, ChatMessage>> _messagesByRoomId = {};
-  // 메시지별 보낼 때 알던 가장 최신 서버 메시지 시각 (이보다 뒤의 서버 메시지만 전달분 후보)
-  final Map<String, DateTime?> _sentAfterById = {};
+  // 방을 나갔다 와도 이어지는 전송 기록
+  final Map<String, ChatSendRecords> _recordsByRoomId = {};
   bool _isAccepting = true;
   int _loginSession = 0;
 
   /// 로그인 종료마다 증가 (업로드처럼 긴 작업 전후 비교)
   int get loginSession => _loginSession;
 
-  DateTime? sentAfter(String localId) => _sentAfterById[localId];
+  ChatSendRecords records(String chatRoomId) => _recordsByRoomId.putIfAbsent(chatRoomId, ChatSendRecords.new);
 
-  void add(String chatRoomId, Iterable<ChatMessage> messages, {Map<String, DateTime?> sentAfterById = const {}}) {
+  void add(String chatRoomId, Iterable<ChatMessage> messages) {
     if (!_isAccepting || messages.isEmpty) return;
     final roomMessages = _messagesByRoomId.putIfAbsent(chatRoomId, () => {});
     for (final message in messages) {
       roomMessages[message.chatMessageId!] = message;
-      _sentAfterById[message.chatMessageId!] = sentAfterById[message.chatMessageId!];
     }
   }
 
@@ -51,7 +51,7 @@ class ChatUnsentMessageStore {
     _loginSession++;
     if (keepsMessages) return;
     _messagesByRoomId.clear();
-    _sentAfterById.clear();
+    _recordsByRoomId.clear();
     _isAccepting = false;
   }
 }

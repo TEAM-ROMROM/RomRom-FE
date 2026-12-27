@@ -45,15 +45,9 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
         },
       );
       if (!mounted) return;
-      // 끊김 중 실패로 표시됐지만 실제로는 전달된 메시지 (서버 버전만 남김, 이미 표시된 서버 메시지는 후보 제외)
-      final confirmedLocalIds = findPendingLocalIdsConfirmedByServer(
-        pendingLocalMessages: _pendingLocalMessages,
-        serverMessages: serverMessages,
-        myMemberId: _myMemberId,
-        displayedMessageIds: displayedMessageIds,
-      );
       setState(() {
-        confirmedLocalIds.forEach(_forgetLocalMessage);
+        // 끊김 중 실패로 표시됐지만 실제로는 전달된 메시지 (서버 버전만 남김)
+        _forgetDeliveredLocalMessages(serverMessages);
         // 주소 보완 대기 이미지 먼저 교체 (ID 없이 온 대기 메시지 + 서버 원본 중복 표시 방지)
         _replaceWebSocketImagePlaceholders(serverMessages);
         _messages = mergeServerMessages(current: _messages, serverMessages: serverMessages);
@@ -81,14 +75,17 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
   bool _handleIncomingMessage(ChatMessage newMessage) {
     debugPrint('[ChatRoom] _handleIncomingMessage: type=${newMessage.type}, id=${newMessage.chatMessageId}');
     final newId = newMessage.chatMessageId;
-    final isDuplicate = (newId != null) && _messages.any((m) => m.chatMessageId != null && m.chatMessageId == newId);
+    // 이미 로컬을 확정한 메시지의 늦은 에코는 다른 로컬을 확정할 수 없음
+    final isDuplicate =
+        (newId != null) &&
+        (_sendRecords.claimedServerMessageIds.contains(newId) || _messages.any((m) => m.chatMessageId == newId));
     if (isDuplicate) {
       debugPrint('[ChatRoom] 중복 메시지 수신 무시: chatMessageId=$newId');
       return false;
     }
 
     final echoDecision = resolveIncomingEcho(
-      pendingLocalMessages: _pendingLocalMessages,
+      pendingLocalMessages: _sendRecords.eligibleLocals(_pendingLocalMessages, newMessage),
       supersededLocalMessages: _supersededLocalMessages,
       incomingMessage: newMessage,
       myMemberId: _myMemberId,
@@ -96,6 +93,9 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     );
     // 다시 보내기 전 원래 메시지의 늦은 에코: 재전송분이 이미 화면에 있어 표시하지 않음
     final absorbedSupersededLocalId = echoDecision.absorbedSupersededLocalId;
+    if (newId != null && (absorbedSupersededLocalId != null || echoDecision.confirmedLocalId != null)) {
+      _sendRecords.claimedServerMessageIds.add(newId);
+    }
     if (absorbedSupersededLocalId != null) {
       _supersededLocalMessages.remove(absorbedSupersededLocalId);
       debugPrint('[ChatRoom] late echo of superseded message absorbed: $absorbedSupersededLocalId');
@@ -172,44 +172,77 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     _scrollToBottom();
   }
 
-  /// 실패 말풍선 다시 보내기: 서버에서 전달 여부 확인 > 전달됨이면 서버 버전 표시, 확인 불가면 보내지 않음
-  /// > 새 로컬 ID·시각으로 맨 아래 재삽입. 원래 메시지는 대체 목록에 보관 > 늦게 온 에코 흡수
+  /// 실패 말풍선 다시 보내기: 서버 전달 확인 > 소켓에 넘긴 적 있으면 사용자 확인 > 다시 확인 > 전송
   Future<void> _retryFailedMessage(String localId) async {
-    final failedMessage = _pendingLocalMessages[localId];
-    if (failedMessage == null || _isInputDisabled || !_retryingLocalIds.add(localId)) return;
+    if (_pendingLocalMessages[localId] == null || _isInputDisabled || !_retryingLocalIds.add(localId)) return;
     try {
-      final lookup = await _loadServerMessagesSince(_sentAfterByLocalId[localId]);
-      // 확인 중 화면 이탈·에코 확정·삭제·방 상태 변경
-      if (!mounted || !_pendingLocalMessages.containsKey(localId) || _isInputDisabled) return;
-      if (!lookup.isComplete) {
-        _showSendFailedSnackBar();
-        return;
+      if (!await _isStillUndelivered(localId)) return;
+      if (_sendRecords.transmittedLocalIds.contains(localId)) {
+        // 늦게 저장되는 중일 수 있음 > 사용자가 정하고, 그 사이 도착했는지 다시 확인
+        if (!await _confirmPossiblyDuplicateSend() || !mounted) return;
+        if (!await _isStillUndelivered(localId)) return;
       }
-      if (_isAlreadyDelivered(localId, failedMessage, lookup.messages)) {
-        setState(() {
-          _forgetLocalMessage(localId);
-          _messages = mergeServerMessages(current: _messages, serverMessages: lookup.messages);
-        });
-        return;
-      }
-      _resendFailedMessage(localId, failedMessage);
+      _resendFailedMessage(localId, _pendingLocalMessages[localId]!);
     } finally {
       _retryingLocalIds.remove(localId);
     }
   }
 
-  /// 화면에 아직 없는 서버 메시지 중 같은 것이 있는지
-  bool _isAlreadyDelivered(String localId, ChatMessage failedMessage, List<ChatMessage> serverMessages) {
-    final displayedMessageIds = {for (final message in _messages) message.chatMessageId};
-    return findUndeliveredMessages(
-      unsentMessages: [failedMessage],
+  /// 서버 조회 > 전달된 로컬 정리. true = 이 로컬이 서버에 없음 (조회 실패·화면 이탈이면 false)
+  Future<bool> _isStillUndelivered(String localId) async {
+    // 남은 로컬을 함께 짝지음 > 가장 이른 기준까지 읽어야 이전 글이 새 서버 메시지를 가져가지 않음
+    final lookup = await _loadServerMessagesSince(_oldestSentAfter(_pendingLocalMessages.keys));
+    // 확인 중 화면 이탈·에코 확정·삭제·방 상태 변경
+    if (!mounted || !_pendingLocalMessages.containsKey(localId) || _isInputDisabled) return false;
+    if (!lookup.isComplete) {
+      _showSendFailedSnackBar();
+      return false;
+    }
+    setState(() => _applyServerLookup(lookup.messages));
+    return _pendingLocalMessages.containsKey(localId);
+  }
+
+  Future<bool> _confirmPossiblyDuplicateSend() async {
+    final isConfirmed = await CommonModal.confirm(
+      context: context,
+      message: '이미 전달됐을 수 있어요.\n다시 보낼까요?',
+      confirmText: '다시 보내기',
+      onCancel: () => Navigator.of(context, rootNavigator: true).pop(false),
+      onConfirm: () => Navigator.of(context, rootNavigator: true).pop(true),
+    );
+    return isConfirmed ?? false;
+  }
+
+  /// 전달된 로컬 말풍선 정리 (setState 안에서 호출): 조회 결과 + 화면의 서버 메시지와 대조
+  void _forgetDeliveredLocalMessages(List<ChatMessage> serverMessages) {
+    _sendRecords
+        .claimDelivered(
+          localMessages: _pendingLocalMessages.values,
+          serverMessages: [
+            ...serverMessages,
+            for (final message in _messages)
+              if (!isLocalOptimisticMessageId(message.chatMessageId)) message,
+          ],
+          myMemberId: _myMemberId,
+        )
+        .forEach(_forgetLocalMessage);
+  }
+
+  /// 전달 확인 조회 반영 (setState 안에서 호출): 로컬 정리 > 화면 범위 안의 서버 메시지 병합
+  void _applyServerLookup(List<ChatMessage> serverMessages) {
+    _forgetDeliveredLocalMessages(serverMessages);
+    final oldestDisplayedAt = _messages
+        .where((message) => !isLocalOptimisticMessageId(message.chatMessageId))
+        .lastOrNull
+        ?.createdDate;
+    // 화면보다 오래된 것은 병합하지 않음 (이전 메시지 페이지에 빈틈 방지)
+    _messages = mergeServerMessages(
+      current: _messages,
       serverMessages: [
         for (final message in serverMessages)
-          if (!displayedMessageIds.contains(message.chatMessageId)) message,
+          if (oldestDisplayedAt == null || !(message.createdDate?.isBefore(oldestDisplayedAt) ?? true)) message,
       ],
-      myMemberId: _myMemberId,
-      sentAfterById: {localId: _sentAfterByLocalId[localId]},
-    ).isEmpty;
+    );
   }
 
   void _resendFailedMessage(String localId, ChatMessage failedMessage) {
@@ -229,35 +262,32 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     _scrollToBottom();
   }
 
-  /// 나갈 때 보관한 메시지 복원: 그 사이 서버에 저장된 것 제외 > 실패 표시 (다시 보내기·삭제)
+  /// 나갈 때 보관한 메시지 복원: 모두 실패 표시로 되돌림 > 서버에 저장된 것 정리
   Future<void> _restoreUnsentMessages() async {
     final store = ChatUnsentMessageStore.instance;
     final storedMessages = store.openRoom(widget.chatRoomId, memberId: _myMemberId);
     if (storedMessages.isEmpty) return;
-    final sentAfterById = {
-      for (final message in storedMessages) message.chatMessageId!: store.sentAfter(message.chatMessageId!),
-    };
-    final sentAfterTimes = sentAfterById.values.nonNulls.toList()..sort();
-    // 조회 중 화면을 나가도 잃지 않게 조회 뒤에 꺼냄
+    // 조회 중 화면을 나가도 잃지 않게 조회 뒤에 꺼냄 (조회 실패면 화면의 서버 메시지로만 대조)
     final lookup = await _loadServerMessagesSince(
-      sentAfterTimes.length == sentAfterById.length ? sentAfterTimes.first : null,
+      _oldestSentAfter([..._pendingLocalMessages.keys, for (final message in storedMessages) message.chatMessageId!]),
     );
     if (!mounted) return;
-    final undeliveredMessages = findUndeliveredMessages(
-      unsentMessages: store.take(widget.chatRoomId, memberId: _myMemberId),
-      serverMessages: lookup.messages,
-      myMemberId: _myMemberId,
-      sentAfterById: sentAfterById,
-    );
     setState(() {
       // 진입 때 잡은 안 읽음 구분선 유지 (_addLocalMessage 는 새 전송으로 보고 지움)
       final unreadDividerMessageId = _firstUnreadMessageId;
-      for (final message in undeliveredMessages) {
-        _sentAfterByLocalId[message.chatMessageId!] = sentAfterById[message.chatMessageId!];
+      for (final message in store.take(widget.chatRoomId, memberId: _myMemberId)) {
         _addLocalMessage(message, isSent: false);
       }
+      _applyServerLookup(lookup.messages);
       _firstUnreadMessageId = unreadDividerMessageId;
     });
+  }
+
+  /// 로컬들의 기준 시각 중 가장 이른 것 (하나라도 없으면 null = 방 전체)
+  DateTime? _oldestSentAfter(Iterable<String> localIds) {
+    final sentAfterTimes = [for (final localId in localIds) _sendRecords.sentAfterByLocalId[localId]];
+    final knownSentAfterTimes = sentAfterTimes.nonNulls.toList()..sort();
+    return knownSentAfterTimes.length == sentAfterTimes.length ? knownSentAfterTimes.firstOrNull : null;
   }
 
   /// 전달 확인용 서버 메시지: 최신 페이지부터 [sentAfter] 까지 (null = 방 전체)
@@ -348,8 +378,9 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
   void _addLocalMessage(ChatMessage localMessage, {required bool isSent}) {
     final localId = localMessage.chatMessageId!;
     _firstUnreadMessageId = null;
-    // 복원분은 처음 보낼 때 값을 유지
-    _sentAfterByLocalId.putIfAbsent(localId, _newestServerMessageTime);
+    // 복원분은 처음 보낼 때 기록을 유지
+    _sendRecords.sentAfterByLocalId.putIfAbsent(localId, _newestServerMessageTime);
+    if (isSent) _sendRecords.transmittedLocalIds.add(localId);
     _messages.insert(0, localMessage);
     _pendingLocalMessages[localId] = localMessage;
     if (isSent) {
@@ -377,7 +408,7 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
   /// 로컬 메시지 완전 제거 (전송 추적 해제 + 목록에서 삭제, setState 안에서 호출)
   void _forgetLocalMessage(String localId) {
     _clearLocalSendState(localId);
-    _sentAfterByLocalId.remove(localId);
+    _sendRecords.forget(localId);
     _messages.removeWhere((message) => message.chatMessageId == localId);
   }
 

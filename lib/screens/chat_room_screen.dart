@@ -129,8 +129,7 @@ abstract class _ChatRoomScreenStateFields extends ConsumerState<ChatRoomScreen> 
 
   // 낙관적 로컬 메시지(서버 응답 대기, 실패 표시 포함)
   final Map<String, ChatMessage> _pendingLocalMessages = {};
-  // 로컬 메시지를 만들 때 화면에 있던 최신 서버 메시지 시각 (전달 확인 기준)
-  final Map<String, DateTime?> _sentAfterByLocalId = {};
+  ChatSendRecords get _sendRecords => ChatUnsentMessageStore.instance.records(widget.chatRoomId);
   // 다시 보내기 확인 중인 로컬 ID (연타 > 중복 전송 방지)
   final Set<String> _retryingLocalIds = {};
 
@@ -336,11 +335,7 @@ class _ChatRoomScreenState extends _ChatRoomScreenStateFields
       timer.cancel();
     }
     // 확정되지 않은 내 메시지 보관 (다시 들어오면 복원)
-    ChatUnsentMessageStore.instance.add(
-      widget.chatRoomId,
-      _pendingLocalMessages.values,
-      sentAfterById: _sentAfterByLocalId,
-    );
+    ChatUnsentMessageStore.instance.add(widget.chatRoomId, _pendingLocalMessages.values);
     _stopInputConvenience();
     _messageController.dispose();
     _scrollController.removeListener(_onMessageListScrolled);
