@@ -4,22 +4,18 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:romrom_fe/enums/navigation_tab_items.dart';
-import 'package:romrom_fe/enums/notification_setting_type.dart';
 import 'package:romrom_fe/enums/refresh_trigger.dart';
 import 'package:romrom_fe/providers/chat_rooms_provider.dart';
 import 'package:romrom_fe/providers/current_tab_index_provider.dart';
 import 'package:romrom_fe/providers/home_feed_provider.dart';
-import 'package:romrom_fe/providers/member_profile_provider.dart';
 import 'package:romrom_fe/providers/my_items_provider.dart';
 import 'package:romrom_fe/providers/notification_list_provider.dart';
-import 'package:romrom_fe/providers/notification_setting_provider.dart';
 import 'package:romrom_fe/providers/notification_unread_count_provider.dart';
 import 'package:romrom_fe/providers/received_reviews_refresh_trigger_provider.dart';
 import 'package:romrom_fe/providers/trade_requests_provider.dart';
 import 'package:romrom_fe/services/firebase_service.dart';
 import 'package:romrom_fe/services/foreground_push_refresher.dart';
 import 'package:romrom_fe/screens/chat_tab_screen.dart';
-import 'package:romrom_fe/services/notification_permission_service.dart';
 import 'package:romrom_fe/screens/home_tab_screen.dart';
 import 'package:romrom_fe/screens/my_page_tab_screen.dart';
 import 'package:romrom_fe/screens/register_tab_screen.dart';
@@ -44,8 +40,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   // 나머지(요청관리·등록·마이페이지)는 처음 누를 때 생성 > 첫 화면 요청 몰림 방지
   static final Set<int> _eagerTabIndices = {NavigationTabItems.home.index, NavigationTabItems.chat.index};
 
-  final Set<String> _pendingRequests = <String>{};
-
   // 앱 사용 중 푸시 구독 (dispose에서 해제)
   StreamSubscription<RemoteMessage>? _foregroundPushSubscription;
 
@@ -57,7 +51,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await _syncNotificationPermissionToBackend();
       await AppReviewService().onAppLaunch();
     });
   }
@@ -84,50 +77,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     await HomePopupPresenter.showIfNeeded(context, ref);
   }
 
-  /// 시스템 알림 권한이 거부된 경우 백엔드 설정과 동기화
-  /// - 시스템 거부 → 백엔드 5개 항목 전체 false (미결정은 유지)
-  Future<void> _syncNotificationPermissionToBackend() async {
-    const requestKey = 'sync_notification_permission';
-    if (_pendingRequests.contains(requestKey)) return;
-    _pendingRequests.add(requestKey);
-    // await 이후 ref 사용 방지 (notifier 선확보)
-    final memberProfileNotifier = ref.read(memberProfileProvider.notifier);
-    final notificationSettingNotifier = ref.read(notificationSettingProvider.notifier);
-    try {
-      // 거부한 경우만 동기화 (미결정 = 아직 안내 전 > 서버 설정 유지)
-      final bool isPermissionDeclined = await NotificationPermissionService().isPermissionDeclined();
-      if (!isPermissionDeclined) return;
-
-      // 공유 회원 프로필 (알림 설정 변경 시 notificationSettingProvider가 무효화)
-      final memberProfile = await memberProfileNotifier.fetchCachedOrReload();
-      final member = memberProfile.member;
-      if (member == null) return;
-
-      final bool anyEnabled =
-          (member.isMarketingInfoAgreed ?? false) ||
-          (member.isActivityNotificationAgreed ?? false) ||
-          (member.isChatNotificationAgreed ?? false) ||
-          (member.isContentNotificationAgreed ?? false) ||
-          (member.isTradeNotificationAgreed ?? false);
-
-      if (anyEnabled) {
-        // 5개 항목 전체 false: notificationSettingProvider 일괄 요청 1회 (백그라운드라 실패 스낵바 없음)
-        final isSyncSucceeded = await notificationSettingNotifier.setAll({
-          for (final settingType in NotificationSettingType.values) settingType: false,
-        }, isSilent: true);
-        if (isSyncSucceeded) {
-          debugPrint('[알림 동기화] 시스템 권한 거부 → 백엔드 알림 설정 전체 false 반영');
-        } else {
-          debugPrint('[알림 동기화] 실패: 일괄 변경 미반영 (다음 앱 복귀 시 재시도)');
-        }
-      }
-    } catch (e) {
-      debugPrint('[알림 동기화] 실패: $e');
-    } finally {
-      _pendingRequests.remove(requestKey);
-    }
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // 비활성·백그라운드·종료 직전: 홈 피드 본 물품 기록 즉시 저장 (묶음 저장 대기분 유실 방지)
@@ -135,7 +84,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
       _flushHomeFeedSeenItems();
       return;
     }
-    _syncNotificationPermissionToBackend();
     _tryShowReviewPopup();
     // 현재 탭이 홈이면 피드 자동 새로고침 (throttle 적용)
     final currentTab = ref.read(currentTabIndexProvider);

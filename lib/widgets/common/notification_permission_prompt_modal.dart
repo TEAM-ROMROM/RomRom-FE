@@ -44,7 +44,7 @@ Future<void> showNotificationPermissionPromptOnce(
     final notificationSettingNotifier = ref.read(notificationSettingProvider.notifier);
     final isGranted = await promptService.requestPermissionAndRegisterToken();
     if (!isGranted || settingTypesToEnableOnGrant.isEmpty) return;
-    // 권한 미결정 중 서버 설정이 꺼졌을 수 있음 > 안내한 알림 설정만 켜기 (마케팅 등 제외)
+    // 이전 버전이 권한 거부를 서버에 꺼짐으로 저장했을 수 있음 > 안내한 알림 설정만 켜기 (마케팅 등 제외)
     await notificationSettingNotifier.setAll({
       for (final settingType in settingTypesToEnableOnGrant) settingType: true,
     }, isSilent: true);
