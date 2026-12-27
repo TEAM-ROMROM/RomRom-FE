@@ -59,30 +59,31 @@ Set<String> findPendingLocalIdsConfirmedByServer({
   return confirmedLocalIds;
 }
 
-// 기기와 서버의 시계 차이 허용
-const Duration unsentMessageClockTolerance = Duration(minutes: 1);
-
-/// 보관한 메시지(오래된 것부터) 중 서버에 없는 것: 보낸 시각 이전의 같은 내용 메시지는 비교에서 제외
+/// 보관·실패 메시지(오래된 것부터) 중 서버에 없는 것. 서버 메시지 1건은 로컬 1건만 확정
+/// [sentAfterById]: 보낼 때 알던 최신 서버 메시지 시각 > 그 뒤의 서버 메시지만 후보 (기기 시계 무관, null = 전부)
 List<ChatMessage> findUndeliveredMessages({
   required List<ChatMessage> unsentMessages,
   required List<ChatMessage> serverMessages,
   required String? myMemberId,
+  required Map<String, DateTime?> sentAfterById,
 }) {
-  if (unsentMessages.isEmpty) return const [];
-  final earliestSentAt = unsentMessages.first.createdDate!.subtract(unsentMessageClockTolerance);
-  final deliveredIds = findPendingLocalIdsConfirmedByServer(
-    pendingLocalMessages: {for (final message in unsentMessages) message.chatMessageId!: message},
-    serverMessages: [
-      for (final message in serverMessages)
-        if (message.createdDate?.isAfter(earliestSentAt) ?? false) message,
-    ],
-    myMemberId: myMemberId,
-    displayedMessageIds: const {},
-  );
-  return [
-    for (final message in unsentMessages)
-      if (!deliveredIds.contains(message.chatMessageId)) message,
-  ];
+  final unmatchedById = {for (final message in unsentMessages) message.chatMessageId!: message};
+  // 서버 목록은 최신 먼저 > 뒤집어 전송 순서와 맞춤
+  for (final serverMessage in serverMessages.reversed) {
+    final matchedLocalId = findMatchingPendingLocalMessageId(
+      pendingLocalMessages: {
+        for (final entry in unmatchedById.entries)
+          if (sentAfterById[entry.key] == null ||
+              (serverMessage.createdDate?.isAfter(sentAfterById[entry.key]!) ?? false))
+            entry.key: entry.value,
+      },
+      incomingMessage: serverMessage,
+      myMemberId: myMemberId,
+      receivedAt: null,
+    );
+    if (matchedLocalId != null) unmatchedById.remove(matchedLocalId);
+  }
+  return unmatchedById.values.toList();
 }
 
 /// 텍스트 전송 잠금 여부: 실패 아닌 대기 텍스트가 남았는지 (사진·위치·실패 텍스트는 잠그지 않음)

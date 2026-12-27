@@ -58,6 +58,7 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
     _scrollToBottom();
 
     final uploadingMessage = _messages.first;
+    final sentAfter = _newestServerMessageTime();
     final loginSession = ChatUnsentMessageStore.instance.loginSession;
     try {
       final imageRepository = ref.read(imageRepositoryProvider);
@@ -66,7 +67,7 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
       if (!mounted) {
         // 업로드 중 로그인이 끝났으면 보내지 않음 (다른 계정의 연결로 나가지 않게)
         if (loginSession == ChatUnsentMessageStore.instance.loginSession) {
-          _sendImageAfterLeaving(uploadingMessage, uploadedImageUrls);
+          _sendImageAfterLeaving(uploadingMessage, uploadedImageUrls, sentAfter: sentAfter);
         }
         return;
       }
@@ -77,21 +78,45 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
       }
       _sendImage(imageUrls: uploadedImageUrls);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        debugPrint('[ChatRoom] 화면 이탈 뒤 사진 업로드 실패: $e');
+        if (loginSession == ChatUnsentMessageStore.instance.loginSession) _showUploadFailedAfterLeaving();
+        return;
+      }
       _removeUploadingBubble(localId);
       _showErrorSnackBar(e);
     }
   }
 
   /// 업로드 중에 방을 나감 > 그대로 전송, 확정 전이므로 보관 (다시 들어왔을 때 서버에 없으면 실패 표시)
-  void _sendImageAfterLeaving(ChatMessage uploadingMessage, List<String> imageUrls) {
-    if (imageUrls.isEmpty) return;
+  void _sendImageAfterLeaving(ChatMessage uploadingMessage, List<String> imageUrls, {required DateTime? sentAfter}) {
+    if (imageUrls.isEmpty) {
+      _showUploadFailedAfterLeaving();
+      return;
+    }
     final message = uploadingMessage.copyWith(
       chatMessageId: buildLocalMessageId(prefix: localMessageIdPrefix),
       imageUrls: imageUrls,
     );
     _trySendOverWebSocket(message);
-    ChatUnsentMessageStore.instance.add(widget.chatRoomId, [message]);
+    ChatUnsentMessageStore.instance.add(
+      widget.chatRoomId,
+      [message],
+      sentAfterById: {message.chatMessageId!: sentAfter},
+    );
+  }
+
+  /// 채팅방 밖에서 업로드가 실패 > 지금 보고 있는 화면 위에 알림 (말없이 사라지지 않게)
+  void _showUploadFailedAfterLeaving() {
+    final rootContext = navigatorKey.currentContext;
+    final rootOverlay = navigatorKey.currentState?.overlay;
+    if (rootContext == null || rootOverlay == null) return;
+    CommonSnackBar.show(
+      context: rootContext,
+      overlayState: rootOverlay,
+      message: '사진을 보내지 못했어요. 채팅방에서 다시 보내 주세요.',
+      type: SnackBarType.error,
+    );
   }
 
   void _removeUploadingBubble(String localId) {
