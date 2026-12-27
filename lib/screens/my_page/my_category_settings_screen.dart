@@ -100,6 +100,26 @@ class _MyCategorySettingsScreenState extends ConsumerState<MyCategorySettingsScr
                   ),
                 ),
 
+                // 하단 그라데이션 (버튼 뒤에 깔리도록 먼저 그림)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  child: IgnorePointer(
+                    child: Container(
+                      height: 161.h,
+                      width: MediaQuery.of(context).size.width,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: [0, 1],
+                          colors: [AppColors.primaryBlack.withValues(alpha: 0.0), AppColors.primaryBlack],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
                 // 저장하기 버튼
                 Positioned(
                   left: 24.0.w,
@@ -147,25 +167,6 @@ class _MyCategorySettingsScreenState extends ConsumerState<MyCategorySettingsScr
                         }
                       },
                       buttonText: '저장하기',
-                    ),
-                  ),
-                ),
-
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  child: IgnorePointer(
-                    child: Container(
-                      height: 161.h,
-                      width: MediaQuery.of(context).size.width,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: [0, 1],
-                          colors: [AppColors.primaryBlack.withValues(alpha: 0.0), AppColors.primaryBlack],
-                        ),
-                      ),
                     ),
                   ),
                 ),

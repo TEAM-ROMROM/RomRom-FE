@@ -50,6 +50,26 @@ class _CategorySelectionStepState extends ConsumerState<CategorySelectionStep> {
           ),
         ),
 
+        // 하단 그라데이션 (버튼 뒤에 깔리도록 먼저 그림)
+        Positioned(
+          bottom: 0,
+          left: 0,
+          child: IgnorePointer(
+            child: Container(
+              height: 161.h,
+              width: MediaQuery.of(context).size.width,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0, 1],
+                  colors: [AppColors.primaryBlack.withValues(alpha: 0.0), AppColors.primaryBlack],
+                ),
+              ),
+            ),
+          ),
+        ),
+
         // 완료 버튼 - CategoryCompletionButton 위젯으로 변경
         Positioned(
           left: 24.w,
@@ -102,25 +122,6 @@ class _CategorySelectionStepState extends ConsumerState<CategorySelectionStep> {
                 }
               },
               buttonText: '완료',
-            ),
-          ),
-        ),
-
-        Positioned(
-          bottom: 0,
-          left: 0,
-          child: IgnorePointer(
-            child: Container(
-              height: 161.h,
-              width: MediaQuery.of(context).size.width,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0, 1],
-                  colors: [AppColors.primaryBlack.withValues(alpha: 0.0), AppColors.primaryBlack],
-                ),
-              ),
             ),
           ),
         ),
