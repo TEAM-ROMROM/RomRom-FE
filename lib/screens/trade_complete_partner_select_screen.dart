@@ -85,7 +85,7 @@ class _TradeCompletePartnerSelectScreenState extends ConsumerState<TradeComplete
     }
   }
 
-  /// 전송하기: 선택한 채팅 상대 결과 반환 (호출부가 채팅방 이동 > 교환 완료 요청)
+  /// 교환 완료 요청하기: 선택한 채팅 상대 결과 반환 (호출부가 채팅방 이동 > 교환 완료 요청)
   void _onConfirm() {
     final selectedChatRoomId = _selectedChatRoomId;
     if (selectedChatRoomId == null) return;
@@ -115,7 +115,7 @@ class _TradeCompletePartnerSelectScreenState extends ConsumerState<TradeComplete
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primaryBlack,
-      appBar: const CommonAppBar(title: '교환 요청', showBottomBorder: true),
+      appBar: const CommonAppBar(title: '교환 완료', showBottomBorder: true),
       body: Column(
         children: [
           Expanded(
@@ -156,7 +156,7 @@ class _TradeCompletePartnerSelectScreenState extends ConsumerState<TradeComplete
                 const SizedBox(height: 12),
                 CompletionButton(
                   isEnabled: _selectedChatRoomId != null,
-                  buttonText: '전송하기',
+                  buttonText: '교환 완료 요청하기',
                   isLoading: false,
                   enabledOnPressed: _onConfirm,
                 ),

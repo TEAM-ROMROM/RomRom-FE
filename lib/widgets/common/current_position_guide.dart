@@ -11,7 +11,7 @@ Future<Position?> requestCurrentPositionWithGuide(BuildContext context, Location
   if (position == null && context.mounted) {
     CommonSnackBar.show(
       context: context,
-      message: hasPermission ? '현재 위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.' : '현재 위치를 쓰려면 설정에서 위치 권한을 허용해 주세요.',
+      message: hasPermission ? '현재 위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.' : '설정에서 위치 권한을 허용해 주세요.',
       type: SnackBarType.error,
     );
   }

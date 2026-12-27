@@ -38,7 +38,7 @@ class SystemNotificationPermissionBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '설정에서 롬롬 알림을 허용해야 알림을 받을 수 있어요',
+                    '설정에서 롬롬 알림을 허용해 주세요',
                     style: CustomTextStyles.p3.copyWith(color: AppColors.opacity60White, fontWeight: FontWeight.w500),
                   ),
                 ],
