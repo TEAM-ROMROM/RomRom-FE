@@ -279,12 +279,20 @@ class _CommonModalState extends State<CommonModal> {
     );
   }
 
-  /// 확인 버튼 내용: 진행 중이면 로딩 스피너, 아니면 문구
-  Widget _buildConfirmContent(TextStyle confirmTextStyle) {
+  /// 확인 버튼 내용: 진행 중이면 로딩 스피너, 아니면 문구 (둘 다 confirmTextColor)
+  Widget _buildConfirmContent({FontWeight? fontWeight}) {
     if (_isConfirmInProgress) {
       return CommonLoadingIndicator(color: widget.confirmTextColor, size: _confirmLoadingIndicatorSize);
     }
-    return Text(widget.confirmText, style: confirmTextStyle, textAlign: TextAlign.center);
+    return Text(
+      widget.confirmText,
+      style: CustomTextStyles.p1.copyWith(
+        fontSize: _buttonFontSize,
+        color: widget.confirmTextColor,
+        fontWeight: fontWeight,
+      ),
+      textAlign: TextAlign.center,
+    );
   }
 
   /// 단일 버튼 (success, error)
@@ -302,13 +310,7 @@ class _CommonModalState extends State<CommonModal> {
             borderRadius: BorderRadius.circular(AppLayout.pillRadius),
           ),
           alignment: Alignment.center,
-          child: _buildConfirmContent(
-            CustomTextStyles.p1.copyWith(
-              fontSize: _buttonFontSize,
-              color: widget.confirmTextColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          child: _buildConfirmContent(fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -357,7 +359,7 @@ class _CommonModalState extends State<CommonModal> {
                   borderRadius: BorderRadius.circular(AppLayout.pillRadius),
                 ),
                 alignment: Alignment.center,
-                child: _buildConfirmContent(CustomTextStyles.p1.copyWith(fontSize: _buttonFontSize)),
+                child: _buildConfirmContent(),
               ),
             ),
           ),
