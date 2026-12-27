@@ -256,7 +256,8 @@ class RomRomDeepLinkRouter {
 
   /// 루트 오버레이에 터치 차단 + 로딩 표시 (화면 스택 변화 없음, 제거는 호출부)
   static OverlayEntry? _showLoadingOverlay(BuildContext context) {
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    // 푸시·링크로 연 경우 context 가 navigatorKey > 위에 Overlay 없음 (#1156)
+    final overlay = Overlay.maybeOf(context, rootOverlay: true) ?? navigatorKey.currentState?.overlay;
     if (overlay == null) return null;
     final overlayEntry = OverlayEntry(
       builder: (_) => const ColoredBox(

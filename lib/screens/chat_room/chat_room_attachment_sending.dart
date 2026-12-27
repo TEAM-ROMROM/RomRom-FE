@@ -107,14 +107,8 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
   /// 채팅방 밖에서 업로드가 실패 > 지금 보고 있는 화면 위에 알림 (말없이 사라지지 않게)
   void _showUploadFailedAfterLeaving() {
     final rootContext = navigatorKey.currentContext;
-    final rootOverlay = navigatorKey.currentState?.overlay;
-    if (rootContext == null || rootOverlay == null) return;
-    CommonSnackBar.show(
-      context: rootContext,
-      overlayState: rootOverlay,
-      message: '사진을 보내지 못했어요. 채팅방에서 다시 보내 주세요.',
-      type: SnackBarType.error,
-    );
+    if (rootContext == null) return;
+    CommonSnackBar.show(context: rootContext, message: '사진을 보내지 못했어요. 채팅방에서 다시 보내 주세요.', type: SnackBarType.error);
   }
 
   void _removeUploadingBubble(String localId) {
