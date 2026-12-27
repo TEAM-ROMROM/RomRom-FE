@@ -43,7 +43,7 @@ class _TradeLocationDetailScreenState extends State<TradeLocationDetailScreen> {
       final controller = await _mapControllerCompleter.future;
       final newPosition = _locationService.positionToLatLng(position);
       await controller.updateCamera(NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)));
-      showCurrentLocationDot(controller);
+      showCurrentLocationDot(controller, newPosition);
     } finally {
       // (성공·실패 공통)
       _isMovingToCurrentLocation = false;
@@ -70,9 +70,6 @@ class _TradeLocationDetailScreenState extends State<TradeLocationDetailScreen> {
               onMapReady: (controller) async {
                 if (!_mapControllerCompleter.isCompleted) {
                   _mapControllerCompleter.complete(controller);
-
-                  // 현재 위치 점 표시 (권한 있을 때만)
-                  await showCurrentLocationDot(controller);
 
                   // 거래 희망 위치 마커 추가
                   await controller.addOverlay(

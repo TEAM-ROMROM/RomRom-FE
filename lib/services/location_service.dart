@@ -57,7 +57,8 @@ class LocationService {
   Future<Position?> getCurrentPosition() async {
     try {
       return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(timeLimit: currentPositionTimeout),
+        // 지도 시작점 고르기용이라 중간 정확도 (동네 인증은 별도 조회, #1027)
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: currentPositionTimeout),
       );
     } catch (e) {
       log('Error getting location: $e');
