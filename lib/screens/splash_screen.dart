@@ -10,6 +10,7 @@ import 'package:romrom_fe/services/logout_device_release.dart';
 import 'package:romrom_fe/utils/installed_app_version.dart';
 import 'package:romrom_fe/models/app_motion.dart';
 import 'package:romrom_fe/enums/login_platforms.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 import 'package:romrom_fe/widgets/common/empty_state_view.dart';
 import 'package:romrom_fe/widgets/common/common_modal.dart';
 import 'package:romrom_fe/utils/app_store_launcher.dart';
@@ -112,7 +113,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
       // timeout() onTimeout 미제공 시 TimeoutException을 자동으로 throw
       startupResult = await _runStartupSequence(isStale).timeout(_splashTimeout);
     } catch (e, st) {
-      debugPrint('[SplashScreen] 초기화 실패: $e\n$st');
+      debugPrint('[SplashScreen] 초기화 실패: ${LogMasking.describeErrorForLog(e)}\n$st');
       if (isStale()) return;
       _startupGeneration++; // 진행 중 실행 무효화
       setState(() => _startupFailureDescription = describeStartupFailure(e));
@@ -129,7 +130,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
       try {
         await _showRecommendedUpdatePromptIfDue();
       } catch (error) {
-        debugPrint('[SplashScreen] recommended update prompt failed : $error');
+        debugPrint('[SplashScreen] recommended update prompt failed : ${LogMasking.describeErrorForLog(error)}');
       }
       if (isStale()) return;
     }
@@ -151,7 +152,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
       await TokenManager().deleteTokens();
       SessionNavigationHandler.notifyLoggedOut();
     } catch (error) {
-      debugPrint('[SplashScreen] leave to login failed : $error');
+      debugPrint('[SplashScreen] leave to login failed : ${LogMasking.describeErrorForLog(error)}');
     } finally {
       // (성공·실패 공통)
       if (mounted) setState(() => _isLeavingToLogin = false);
@@ -296,7 +297,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
       await MemberManager.getCurrentMember();
     } catch (error) {
       if (isRetryableMemberLoadError(error)) rethrow;
-      debugPrint('[SplashScreen] member load failed, move to login : $error');
+      debugPrint('[SplashScreen] member load failed, move to login : ${LogMasking.describeErrorForLog(error)}');
       return const LoginScreen();
     }
 

@@ -10,6 +10,7 @@ import 'package:romrom_fe/services/local_notification_service.dart';
 import 'package:romrom_fe/services/apis/notification_api.dart';
 import 'package:romrom_fe/services/push_notification_routing.dart';
 import 'package:romrom_fe/services/token_manager.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 
 class FirebaseService {
   // 싱글톤 구현
@@ -53,7 +54,7 @@ class FirebaseService {
     try {
       await initNotificationPlugin();
     } catch (e) {
-      debugPrint('[FCM] 로컬 알림 초기화 실패: $e');
+      debugPrint('[FCM] 로컬 알림 초기화 실패: ${LogMasking.describeErrorForLog(e)}');
     }
 
     // FCM 권한 요청 (iOS, Android 13+)
@@ -70,7 +71,7 @@ class FirebaseService {
         debugPrint('[FCM] 푸시 알림 권한이 거부됨');
       }
     } catch (e) {
-      debugPrint('[FCM] 푸시 알림 권한 요청 실패: $e');
+      debugPrint('[FCM] 푸시 알림 권한 요청 실패: ${LogMasking.describeErrorForLog(e)}');
     }
   }
 
@@ -107,7 +108,7 @@ class FirebaseService {
           );
         }
       } catch (e) {
-        debugPrint('[FCM] Foreground stream add error: $e');
+        debugPrint('[FCM] Foreground stream add error: ${LogMasking.describeErrorForLog(e)}');
       }
 
       if (message.notification != null) {
@@ -141,7 +142,7 @@ class FirebaseService {
         return null;
       }
     } catch (e) {
-      debugPrint('[FCM] 토큰 발급 중 오류: $e');
+      debugPrint('[FCM] 토큰 발급 중 오류: ${LogMasking.describeErrorForLog(e)}');
       return null;
     }
   }
@@ -164,7 +165,7 @@ class FirebaseService {
           onTokenRefreshed(newToken);
         })
         .onError((err) {
-          debugPrint('[FCM] 토큰 갱신 감지 중 오류: $err');
+          debugPrint('[FCM] 토큰 갱신 감지 중 오류: ${LogMasking.describeErrorForLog(err)}');
         });
   }
 
@@ -191,7 +192,7 @@ class FirebaseService {
       // 3. 토큰 갱신 감지 설정
       setupTokenRefreshListener(notificationApi);
     } catch (e) {
-      debugPrint('[FCM] FCM 토큰 발급/저장 중 오류: $e');
+      debugPrint('[FCM] FCM 토큰 발급/저장 중 오류: ${LogMasking.describeErrorForLog(e)}');
     }
   }
 
@@ -216,7 +217,7 @@ class FirebaseService {
           await notificationApi.saveFcmToken(fcmToken: newToken);
           debugPrint('[FCM] 갱신된 FCM 토큰 저장 완료');
         } catch (e) {
-          debugPrint('[FCM] 갱신된 FCM 토큰 저장 실패: $e');
+          debugPrint('[FCM] 갱신된 FCM 토큰 저장 실패: ${LogMasking.describeErrorForLog(e)}');
         }
       },
     );
