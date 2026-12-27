@@ -93,6 +93,12 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
 
     final location = profileState?.location;
     final locationText = '${location?.siGunGu ?? ''} ${location?.eupMyoenDong ?? ''}'.trim();
+    // 동네 미인증 확정 (위치 없음·서버 false), 조회 중·실패·구버전 서버(값 없음)는 표시 안 함
+    final isLocationVerificationRequired =
+        !profileAsync.isLoading &&
+        !profileAsync.hasError &&
+        profileState != null &&
+        (location == null || location.isLocationVerified == false);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -130,7 +136,12 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
                   context.navigateTo(screen: const MyLikeListScreen());
                 },
               ),
-              _MenuItem(label: '내 위치인증', icon: AppIcons.location, onTap: _openLocationVerification),
+              _MenuItem(
+                label: '내 위치인증',
+                icon: AppIcons.location,
+                onTap: _openLocationVerification,
+                warningText: isLocationVerificationRequired ? '인증 필요' : null,
+              ),
               _MenuItem(
                 label: '선호 카테고리 설정',
                 icon: AppIcons.preferCategory,
@@ -348,6 +359,7 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
             onTap: item.onTap,
             isDestructive: item.isDestructive,
             trailingText: item.trailingText,
+            warningText: item.warningText,
           );
         }).toList(),
       ),
@@ -361,6 +373,7 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
     required VoidCallback onTap,
     bool isDestructive = false,
     String? trailingText,
+    String? warningText,
   }) {
     final bool hasTrailingText = trailingText != null && trailingText.isNotEmpty;
 
@@ -386,6 +399,15 @@ class _MyPageTabScreenState extends ConsumerState<MyPageTabScreen> {
                 ),
               ),
             ),
+            // 화살표 앞 주의 문구 (행 탭 동작은 그대로)
+            if (warningText != null)
+              Padding(
+                padding: EdgeInsets.only(right: 8.w),
+                child: Text(
+                  warningText,
+                  style: CustomTextStyles.p2.copyWith(color: AppColors.primaryYellow, fontWeight: FontWeight.w600),
+                ),
+              ),
             if (hasTrailingText)
               Text(trailingText, style: CustomTextStyles.p2.copyWith(color: AppColors.opacity60White))
             else if (!isDestructive)
@@ -420,6 +442,15 @@ class _MenuItem {
   final VoidCallback onTap;
   final bool isDestructive;
   final String? trailingText;
+  // 화살표 앞에 붙는 노란 주의 문구 (null > 없음)
+  final String? warningText;
 
-  _MenuItem({required this.label, this.icon, required this.onTap, this.isDestructive = false, this.trailingText});
+  _MenuItem({
+    required this.label,
+    this.icon,
+    required this.onTap,
+    this.isDestructive = false,
+    this.trailingText,
+    this.warningText,
+  });
 }
