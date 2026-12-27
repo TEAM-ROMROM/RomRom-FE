@@ -62,18 +62,26 @@ void main() {
       type: MessageType.text,
       createdDate: DateTime(2026, 1, 1, 12, minute),
     );
-    // 기기 시계가 빠른 상태(로컬 40분대)로 만든 두 글, 보낼 때 최신 서버 메시지는 0분
+    // 기기 시계가 빠른 상태(로컬 40분대)로 만든 두 글, 보낼 때 최신 서버 메시지는 0분의 같은 문구
     final locals = [text('local_1', 40), text('local_2', 41)];
-    final records = ChatSendRecords()
-      ..sentAfterByLocalId.addAll({'local_1': DateTime(2026, 1, 1, 12), 'local_2': DateTime(2026, 1, 1, 12)});
+    final anchor = SendAnchor.of([text('old', 0)]);
+    final records = ChatSendRecords()..anchorByLocalId.addAll({'local_1': anchor, 'local_2': anchor});
     Set<String> claim(List<ChatMessage> server) =>
         records.claimDelivered(localMessages: locals, serverMessages: server, myMemberId: 'me');
 
-    // 보내기 전부터 있던 같은 문구는 후보 아님
-    expect(claim([text('old', 0)]), isEmpty);
-    expect(claim([text('first', 1)]), {'local_1'});
+    // 보내기 전부터 있던 메시지, ID 없는 메시지는 후보 아님
+    final withoutId = ChatMessage(
+      chatRoomId: 'room',
+      senderId: 'me',
+      content: '네',
+      type: MessageType.text,
+      createdDate: DateTime(2026, 1, 1, 12, 1),
+    );
+    expect(claim([text('old', 0), withoutId]), isEmpty);
+    // 기준과 같은 초의 새 메시지는 전달분일 수 있음
+    expect(claim([text('first', 0), text('old', 0)]), {'local_1'});
     locals.removeAt(0);
-    expect(claim([text('first', 1)]), isEmpty);
-    expect(claim([text('second', 2), text('first', 1)]), {'local_2'});
+    expect(claim([text('first', 0)]), isEmpty);
+    expect(claim([text('second', 2), text('first', 0)]), {'local_2'});
   });
 }

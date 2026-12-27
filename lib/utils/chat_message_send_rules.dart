@@ -33,20 +33,66 @@ String? findMatchingPendingLocalMessageId({
   return sameTypeFallbackId;
 }
 
-/// 채팅방 하나의 전송 기록: 전달 확인 기준 시각, 소켓에 넘긴 로컬, 이미 로컬을 확정한 서버 메시지
-class ChatSendRecords {
-  /// 로컬 ID > 보낼 때 알던 최신 서버 메시지 시각 (null = 서버 메시지 없음)
-  final Map<String, DateTime?> sentAfterByLocalId = {};
+// 소켓에 넘긴 지 이 안이면 서버 저장이 늦을 수 있음 > 다시 보내기 전에 사용자 확인
+const Duration possiblyInFlightWindow = Duration(minutes: 2);
 
-  /// 소켓에 넘긴 로컬 ID: 에코가 없어도 서버에 갔을 수 있음
-  final Set<String> transmittedLocalIds = {};
+/// 전달 확인 기준: 보낼 때 화면의 최신 서버 메시지 시각(초 단위)과 그 초에 이미 있던 메시지 ID
+/// 실시간 수신 시각은 초까지만 올 수 있음 > 같은 초는 전달분일 수 있음으로 봄
+class SendAnchor {
+  SendAnchor._(this.second, this.knownMessageIds);
+
+  factory SendAnchor.of(Iterable<ChatMessage> serverMessages) {
+    final times = [for (final message in serverMessages) ?message.createdDate]..sort();
+    if (times.isEmpty) return SendAnchor._(null, const {});
+    final newestSecond = _toSecond(times.last);
+    return SendAnchor._(newestSecond, {
+      for (final message in serverMessages)
+        if (message.createdDate != null && _toSecond(message.createdDate!) == newestSecond) ?message.chatMessageId,
+    });
+  }
+
+  /// null = 보낼 때 서버 메시지 없음
+  final DateTime? second;
+  final Set<String> knownMessageIds;
+
+  bool canBeDelivery(ChatMessage serverMessage) {
+    if (knownMessageIds.contains(serverMessage.chatMessageId)) return false;
+    final createdDate = serverMessage.createdDate;
+    return second == null || createdDate == null || !_toSecond(createdDate).isBefore(second!);
+  }
+
+  static DateTime _toSecond(DateTime time) =>
+      DateTime.fromMillisecondsSinceEpoch(time.millisecondsSinceEpoch ~/ 1000 * 1000);
+}
+
+/// 채팅방 하나의 전송 기록: 전달 확인 기준, 소켓에 넘긴 시점, 이미 로컬을 확정한 서버 메시지
+class ChatSendRecords {
+  ChatSendRecords({Duration Function()? elapsed}) : _elapsed = elapsed ?? (() => _appStopwatch.elapsed);
+
+  // 기기 시계 변경과 무관한 앱 경과 시간
+  static final Stopwatch _appStopwatch = Stopwatch()..start();
+  final Duration Function() _elapsed;
+
+  /// 로컬 ID > 전달 확인 기준
+  final Map<String, SendAnchor> anchorByLocalId = {};
+
+  /// 로컬 ID > 소켓에 넘긴 시점 (없으면 넘긴 적 없음)
+  final Map<String, Duration> transmittedAtByLocalId = {};
 
   /// 로컬 1건을 확정한 서버 메시지 ID: 다른 로컬의 전달분이 될 수 없음
   final Set<String> claimedServerMessageIds = {};
 
+  void markTransmitted(String localId) => transmittedAtByLocalId[localId] = _elapsed();
+
+  /// 소켓에 넘긴 지 얼마 안 돼 아직 저장되는 중일 수 있음
+  bool isPossiblyInFlight(String localId) {
+    final transmittedAt = transmittedAtByLocalId[localId];
+    return transmittedAt != null && _elapsed() - transmittedAt < possiblyInFlightWindow;
+  }
+
   void forget(String localId) {
-    sentAfterByLocalId.remove(localId);
-    transmittedLocalIds.remove(localId);
+    anchorByLocalId.remove(localId);
+    transmittedAtByLocalId.remove(localId);
   }
 
   /// 전달이 확인된 로컬 ID: 남은 로컬 전체를 보낸 순서대로 한 번에 짝짓고 서버 ID 를 확정 처리
@@ -59,8 +105,11 @@ class ChatSendRecords {
     final unmatchedById = {
       for (final message in localMessages.toList()..sort(_compareByCreatedDate)) message.chatMessageId!: message,
     };
-    // 화면 목록과 조회 결과가 겹침 > ID 로 합침
-    final candidatesById = {for (final message in serverMessages) message.chatMessageId!: message};
+    // 화면 목록과 조회 결과가 겹침 > ID 로 합침, ID 없는 메시지는 확정 처리할 수 없어 제외
+    final candidatesById = {
+      for (final message in serverMessages)
+        if (message.chatMessageId != null) message.chatMessageId!: message,
+    };
     final deliveredLocalIds = <String>{};
     for (final serverMessage in candidatesById.values.toList()..sort(_compareByCreatedDate)) {
       if (claimedServerMessageIds.contains(serverMessage.chatMessageId)) continue;
@@ -71,6 +120,12 @@ class ChatSendRecords {
         receivedAt: null,
       );
       if (matchedLocalId == null) continue;
+      keepEarliestAnchors(
+        deliveredLocalId: matchedLocalId,
+        localsById: unmatchedById,
+        serverMessage: serverMessage,
+        myMemberId: myMemberId,
+      );
       unmatchedById.remove(matchedLocalId);
       claimedServerMessageIds.add(serverMessage.chatMessageId!);
       deliveredLocalIds.add(matchedLocalId);
@@ -78,21 +133,42 @@ class ChatSendRecords {
     return deliveredLocalIds;
   }
 
-  /// [serverMessage] 가 전달분일 수 있는 로컬: 기준 시각이 늦은 것부터 (같으면 보낸 순서)
-  /// 늦은 기준의 후보는 이른 기준의 후보이기도 함 > 늦은 것부터 배정해야 이전 로컬에 남은 후보가 생김
-  Map<String, ChatMessage> eligibleLocals(Map<String, ChatMessage> localsById, ChatMessage serverMessage) {
-    final createdDate = serverMessage.createdDate;
-    final eligible = [
-      for (final entry in localsById.entries)
-        if (createdDate == null || (sentAfterByLocalId[entry.key]?.isBefore(createdDate) ?? true)) entry,
-    ];
-    eligible.sort((first, second) {
-      final anchorOrder = (sentAfterByLocalId[second.key] ?? DateTime(0)).compareTo(
-        sentAfterByLocalId[first.key] ?? DateTime(0),
-      );
-      return anchorOrder != 0 ? anchorOrder : _compareByCreatedDate(first.value, second.value);
-    });
-    return Map.fromEntries(eligible);
+  /// 기준으로 거른 후보, 보낸 순서 유지 (echo 는 오래된 것부터 확정)
+  Map<String, ChatMessage> eligibleLocals(Map<String, ChatMessage> localsById, ChatMessage serverMessage) => {
+    for (final entry in localsById.entries)
+      if (anchorByLocalId[entry.key]?.canBeDelivery(serverMessage) ?? true) entry.key: entry.value,
+  };
+
+  /// [deliveredLocalId] 를 지우기 전 호출: 같은 내용은 어느 쪽 전달인지 알 수 없음
+  /// > 가장 늦은 기준을 지워지는 쪽에 주고, 남는 쪽은 이른 기준 유지 (남은 전달분을 놓쳐 다시 보내지 않게)
+  void keepEarliestAnchors({
+    required String deliveredLocalId,
+    required Map<String, ChatMessage> localsById,
+    required ChatMessage serverMessage,
+    required String? myMemberId,
+  }) {
+    final deliveredAnchor = anchorByLocalId[deliveredLocalId];
+    if (deliveredAnchor == null) return;
+    var latestLocalId = deliveredLocalId;
+    var latestSecond = deliveredAnchor.second ?? DateTime(0);
+    for (final entry in eligibleLocals(localsById, serverMessage).entries) {
+      final second = anchorByLocalId[entry.key]?.second;
+      if (second == null || !second.isAfter(latestSecond)) continue;
+      final isSameContent =
+          findMatchingPendingLocalMessageId(
+            pendingLocalMessages: {entry.key: entry.value},
+            incomingMessage: serverMessage,
+            myMemberId: myMemberId,
+            receivedAt: null,
+          ) !=
+          null;
+      if (!isSameContent) continue;
+      latestLocalId = entry.key;
+      latestSecond = second;
+    }
+    if (latestLocalId == deliveredLocalId) return;
+    anchorByLocalId[deliveredLocalId] = anchorByLocalId[latestLocalId]!;
+    anchorByLocalId[latestLocalId] = deliveredAnchor;
   }
 
   static int _compareByCreatedDate(ChatMessage first, ChatMessage second) =>

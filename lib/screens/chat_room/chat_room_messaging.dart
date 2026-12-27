@@ -106,6 +106,12 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     final matchedLocalId = echoDecision.confirmedLocalId;
     if (matchedLocalId != null) {
       final localMessage = _pendingLocalMessages[matchedLocalId]!;
+      _sendRecords.keepEarliestAnchors(
+        deliveredLocalId: matchedLocalId,
+        localsById: _pendingLocalMessages,
+        serverMessage: newMessage,
+        myMemberId: _myMemberId,
+      );
       _clearLocalSendState(matchedLocalId);
       final localIndex = _messages.indexWhere((m) => m.chatMessageId == localMessage.chatMessageId);
       final confirmedMessage = mergeServerEchoIntoLocalMessage(localMessage: localMessage, serverMessage: newMessage);
@@ -177,7 +183,7 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     if (_pendingLocalMessages[localId] == null || _isInputDisabled || !_retryingLocalIds.add(localId)) return;
     try {
       if (!await _isStillUndelivered(localId)) return;
-      if (_sendRecords.transmittedLocalIds.contains(localId)) {
+      if (_sendRecords.isPossiblyInFlight(localId)) {
         // 늦게 저장되는 중일 수 있음 > 사용자가 정하고, 그 사이 도착했는지 다시 확인
         if (!await _confirmPossiblyDuplicateSend() || !mounted) return;
         if (!await _isStillUndelivered(localId)) return;
@@ -285,7 +291,7 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
 
   /// 로컬들의 기준 시각 중 가장 이른 것 (하나라도 없으면 null = 방 전체)
   DateTime? _oldestSentAfter(Iterable<String> localIds) {
-    final sentAfterTimes = [for (final localId in localIds) _sendRecords.sentAfterByLocalId[localId]];
+    final sentAfterTimes = [for (final localId in localIds) _sendRecords.anchorByLocalId[localId]?.second];
     final knownSentAfterTimes = sentAfterTimes.nonNulls.toList()..sort();
     return knownSentAfterTimes.length == sentAfterTimes.length ? knownSentAfterTimes.firstOrNull : null;
   }
@@ -312,14 +318,9 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     return (messages: serverMessages, isComplete: false);
   }
 
-  /// 화면의 서버 확정 메시지 중 가장 최신 시각 (서버 시계)
-  DateTime? _newestServerMessageTime() {
-    final serverTimes = [
-      for (final message in _messages)
-        if (!isLocalOptimisticMessageId(message.chatMessageId)) ?message.createdDate,
-    ]..sort();
-    return serverTimes.lastOrNull;
-  }
+  /// 지금 화면의 서버 확정 메시지 기준 (서버 시계)
+  SendAnchor _currentSendAnchor() =>
+      SendAnchor.of(_messages.where((message) => !isLocalOptimisticMessageId(message.chatMessageId)));
 
   /// 대체된 원래 메시지 보관 (에코 대기 한도 지난 것은 정리)
   void _rememberSupersededMessage(String localId, ChatMessage originalMessage) {
@@ -379,8 +380,8 @@ mixin _ChatRoomMessaging on _ChatRoomScreenStateFields, _ChatRoomScrollToBottom 
     final localId = localMessage.chatMessageId!;
     _firstUnreadMessageId = null;
     // 복원분은 처음 보낼 때 기록을 유지
-    _sendRecords.sentAfterByLocalId.putIfAbsent(localId, _newestServerMessageTime);
-    if (isSent) _sendRecords.transmittedLocalIds.add(localId);
+    _sendRecords.anchorByLocalId.putIfAbsent(localId, _currentSendAnchor);
+    if (isSent) _sendRecords.markTransmitted(localId);
     _messages.insert(0, localMessage);
     _pendingLocalMessages[localId] = localMessage;
     if (isSent) {

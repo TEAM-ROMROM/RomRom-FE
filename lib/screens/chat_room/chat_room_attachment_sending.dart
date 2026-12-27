@@ -58,7 +58,7 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
     _scrollToBottom();
 
     final uploadingMessage = _messages.first;
-    final sentAfter = _newestServerMessageTime();
+    final anchor = _currentSendAnchor();
     final loginSession = ChatUnsentMessageStore.instance.loginSession;
     try {
       final imageRepository = ref.read(imageRepositoryProvider);
@@ -67,7 +67,7 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
       if (!mounted) {
         // 업로드 중 로그인이 끝났으면 보내지 않음 (다른 계정의 연결로 나가지 않게)
         if (loginSession == ChatUnsentMessageStore.instance.loginSession) {
-          _sendImageAfterLeaving(uploadingMessage, uploadedImageUrls, sentAfter: sentAfter);
+          _sendImageAfterLeaving(uploadingMessage, uploadedImageUrls, anchor: anchor);
         }
         return;
       }
@@ -89,7 +89,7 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
   }
 
   /// 업로드 중에 방을 나감 > 그대로 전송, 확정 전이므로 보관 (다시 들어왔을 때 서버에 없으면 실패 표시)
-  void _sendImageAfterLeaving(ChatMessage uploadingMessage, List<String> imageUrls, {required DateTime? sentAfter}) {
+  void _sendImageAfterLeaving(ChatMessage uploadingMessage, List<String> imageUrls, {required SendAnchor anchor}) {
     if (imageUrls.isEmpty) {
       _showUploadFailedAfterLeaving();
       return;
@@ -99,8 +99,8 @@ mixin _ChatRoomAttachmentSending on _ChatRoomScreenStateFields, _ChatRoomMessagi
       imageUrls: imageUrls,
     );
     final records = ChatUnsentMessageStore.instance.records(widget.chatRoomId);
-    records.sentAfterByLocalId[message.chatMessageId!] = sentAfter;
-    if (_trySendOverWebSocket(message)) records.transmittedLocalIds.add(message.chatMessageId!);
+    records.anchorByLocalId[message.chatMessageId!] = anchor;
+    if (_trySendOverWebSocket(message)) records.markTransmitted(message.chatMessageId!);
     ChatUnsentMessageStore.instance.add(widget.chatRoomId, [message]);
   }
 
