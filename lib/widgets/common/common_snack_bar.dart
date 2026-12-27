@@ -106,10 +106,10 @@ class CommonSnackBar {
     required String message,
     SnackBarType type = SnackBarType.success,
     Duration duration = const Duration(seconds: 2),
-    // 화면 밖(navigatorKey)에서 띄울 때: context 위에 Overlay 가 없어 직접 지정
-    OverlayState? overlayState,
   }) {
-    final overlay = overlayState ?? Overlay.of(context);
+    // navigatorKey context 는 위에 Overlay 가 없음 > 루트 Navigator 의 Overlay (#1156)
+    final overlay = Overlay.maybeOf(context) ?? navigatorKey.currentState?.overlay;
+    if (overlay == null) return;
     late OverlayEntry overlayEntry;
     late AnimationController animationController;
 
