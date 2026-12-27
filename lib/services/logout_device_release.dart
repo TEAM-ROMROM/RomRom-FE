@@ -2,6 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:romrom_fe/services/chat_unsent_message_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:romrom_fe/utils/log_masking.dart';
 
 // 푸시 토큰 삭제 대기 상한, 삭제 못 한 표시 키 (오프라인 로그아웃)
 const Duration pushTokenDeleteTimeout = Duration(seconds: 5);
@@ -30,7 +31,7 @@ Future<void> _deletePendingPushToken(Future<void> Function()? deletePushToken) a
     await (deletePushToken ?? FirebaseMessaging.instance.deleteToken)().timeout(pushTokenDeleteTimeout);
     await _markPushTokenDeletionPending(false);
   } catch (error) {
-    debugPrint('[logout] push token deletion deferred : $error');
+    debugPrint('[logout] push token deletion deferred : ${LogMasking.describeErrorForLog(error)}');
   }
 }
 
@@ -39,6 +40,6 @@ Future<void> _markPushTokenDeletionPending(bool isPending) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(pendingPushTokenDeletionKey, isPending);
   } catch (error) {
-    debugPrint('[logout] push token deletion flag failed : $error');
+    debugPrint('[logout] push token deletion flag failed : ${LogMasking.describeErrorForLog(error)}');
   }
 }
