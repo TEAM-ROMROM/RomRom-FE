@@ -129,6 +129,9 @@ abstract class _ChatRoomScreenStateFields extends ConsumerState<ChatRoomScreen> 
 
   // 낙관적 로컬 메시지(서버 응답 대기, 실패 표시 포함)
   final Map<String, ChatMessage> _pendingLocalMessages = {};
+  ChatSendRecords get _sendRecords => ChatUnsentMessageStore.instance.records(widget.chatRoomId);
+  // 다시 보내기 확인 중인 로컬 ID (연타 > 중복 전송 방지)
+  final Set<String> _retryingLocalIds = {};
 
   // 전송 실패 로컬 메시지 ID (말풍선에 다시 보내기·삭제 표시)
   final Set<String> _failedLocalMessageIds = {};
