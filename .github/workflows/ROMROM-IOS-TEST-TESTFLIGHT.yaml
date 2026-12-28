@@ -316,6 +316,7 @@ jobs:
     needs: prepare-test-build
 
     outputs:
+      version: ${{ steps.version_check.outputs.version }}
       step1_elapsed: ${{ steps.progress_step1.outputs.elapsed }}
       step1_end_time: ${{ steps.progress_step1.outputs.end_time }}
       step2_elapsed: ${{ steps.progress_step2.outputs.elapsed }}
@@ -497,10 +498,23 @@ jobs:
               echo "GoogleService-Info.plist created"
               /usr/bin/plutil -lint ios/Runner/GoogleService-Info.plist
 
+      # 빌드 직전에 App Store 상태 확인: 공개·심사 중인 버전이면 다음 패치 (조회 실패면 version.yml 버전)
+      - name: 시험 빌드 버전 확정
+        id: version_check
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+        run: |
+          python3 .github/scripts/ios_release.py precheck-version --mode test \
+            --version "$PREPARE_VERSION" --bundle-id com.alom.romrom \
+            || echo "version=$PREPARE_VERSION" >> "$GITHUB_OUTPUT"
+
       # Flutter build (no codesign) - version.yml 실제 버전 사용
       - name: Flutter build (no codesign)
         env:
-          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_VERSION: ${{ steps.version_check.outputs.version || needs.prepare-test-build.outputs.version }}
           PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
           DEVELOPER_DIR: /Applications/Xcode_${{ env.XCODE_VERSION }}.app/Contents/Developer
         run: |
@@ -620,7 +634,7 @@ jobs:
         env:
           PREPARE_PROGRESS_COMMENT_ID: ${{ needs.prepare-test-build.outputs.progress_comment_id }}
           PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
-          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_VERSION: ${{ steps.version_check.outputs.version || needs.prepare-test-build.outputs.version }}
           PREPARE_BRANCH_NAME: ${{ needs.prepare-test-build.outputs.branch_name }}
           PREPARE_COMMIT_HASH: ${{ needs.prepare-test-build.outputs.commit_hash }}
 
@@ -711,7 +725,7 @@ jobs:
           PREPARE_PROGRESS_START_TIME: ${{ needs.prepare-test-build.outputs.progress_start_time }}
           PAYLOAD_PR_NUMBER: ${{ github.event.client_payload.pr_number }}
           PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
-          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_VERSION: ${{ steps.version_check.outputs.version || needs.prepare-test-build.outputs.version }}
           PREPARE_BRANCH_NAME: ${{ needs.prepare-test-build.outputs.branch_name }}
           PREPARE_ISSUE_NUMBER: ${{ needs.prepare-test-build.outputs.issue_number }}
 
@@ -911,7 +925,7 @@ jobs:
           PREPARE_PROGRESS_COMMENT_ID: ${{ needs.prepare-test-build.outputs.progress_comment_id }}
           PREPARE_PROGRESS_START_TIME: ${{ needs.prepare-test-build.outputs.progress_start_time }}
           PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
-          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_VERSION: ${{ needs.build-ios-test.outputs.version || needs.prepare-test-build.outputs.version }}
           PREPARE_BRANCH_NAME: ${{ needs.prepare-test-build.outputs.branch_name }}
           PREPARE_COMMIT_HASH: ${{ needs.prepare-test-build.outputs.commit_hash }}
           PREPARE_ISSUE_NUMBER: ${{ needs.prepare-test-build.outputs.issue_number }}
@@ -1003,7 +1017,7 @@ jobs:
           PREPARE_PROGRESS_COMMENT_ID: ${{ needs.prepare-test-build.outputs.progress_comment_id }}
           PREPARE_PROGRESS_START_TIME: ${{ needs.prepare-test-build.outputs.progress_start_time }}
           PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
-          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_VERSION: ${{ needs.build-ios-test.outputs.version || needs.prepare-test-build.outputs.version }}
           PREPARE_BRANCH_NAME: ${{ needs.prepare-test-build.outputs.branch_name }}
           PREPARE_ISSUE_NUMBER: ${{ needs.prepare-test-build.outputs.issue_number }}
           PAYLOAD_PR_NUMBER: ${{ github.event.client_payload.pr_number }}
@@ -1018,7 +1032,7 @@ jobs:
           echo "브랜치: ${BRANCH_NAME_INPUT}"
           echo "커밋: ${{ github.sha }}"
         env:
-          PREPARE_VERSION: ${{ needs.prepare-test-build.outputs.version }}
+          PREPARE_VERSION: ${{ needs.build-ios-test.outputs.version || needs.prepare-test-build.outputs.version }}
           PREPARE_BUILD_NUMBER: ${{ needs.prepare-test-build.outputs.build_number }}
           BRANCH_NAME_INPUT: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.branch_name || github.ref_name }}
 
