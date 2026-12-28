@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:romrom_fe/models/app_layout.dart';
@@ -24,17 +25,17 @@ import 'package:romrom_fe/widgets/common/overseas_location_notice.dart';
 import 'package:romrom_fe/utils/log_masking.dart';
 import 'package:shadex/shadex.dart';
 
-class ItemRegisterLocationScreen extends StatefulWidget {
+class ItemRegisterLocationScreen extends ConsumerStatefulWidget {
   final void Function(LocationAddress)? onLocationSelected;
   final VoidCallback? onClose;
   final LocationAddress? initialLocation; // 이전에 선택한 위치
   const ItemRegisterLocationScreen({super.key, this.onLocationSelected, this.onClose, this.initialLocation});
 
   @override
-  State<ItemRegisterLocationScreen> createState() => _ItemRegisterLocationScreenState();
+  ConsumerState<ItemRegisterLocationScreen> createState() => _ItemRegisterLocationScreenState();
 }
 
-class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen> {
+class _ItemRegisterLocationScreenState extends ConsumerState<ItemRegisterLocationScreen> {
   final _locationService = LocationService();
   NLatLng? _currentPosition;
   NLatLng? _selectedPosition; // 핀이 가리키는 선택된 위치
@@ -68,34 +69,23 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
       return;
     }
 
-    final hasPermission = await _locationService.requestPermission();
-    if (!hasPermission) {
-      await _showFallbackPosition(reason: '위치 권한이 없어');
-      return;
-    }
-    final position = await _locationService.getCurrentPosition();
+    // 인증 동네 > 서울시청 (현재 위치는 버튼에서만 조회)
+    final neighborhood = await readNeighborhoodPosition(ref);
     if (!mounted) return;
-    if (position == null) {
-      await _showFallbackPosition(reason: '현재 위치를 찾지 못해');
+    if (neighborhood == null) {
+      await _showFallbackPosition();
       return;
     }
-    setState(() {
-      _currentPosition = _locationService.positionToLatLng(position);
-    });
-    await _updateAddress(_currentPosition!);
+    setState(() => _currentPosition = neighborhood);
+    await _updateAddress(neighborhood);
   }
 
-  /// 위치 권한 거부·조회 실패: 기본 위치(서울시청)로 지도 표시 > 직접 옮기라는 안내
-  Future<void> _showFallbackPosition({required String reason}) async {
-    if (!mounted) return;
+  /// 인증 동네를 모를 때: 기본 위치(서울시청)로 지도 표시 > 직접 옮기라는 안내
+  Future<void> _showFallbackPosition() async {
     setState(() {
       _currentPosition = LocationService.fallbackPosition;
     });
-    CommonSnackBar.show(
-      context: context,
-      message: '$reason 기본 위치로 표시했어요. 지도를 움직여 교환 위치를 골라 주세요.',
-      type: SnackBarType.info,
-    );
+    CommonSnackBar.show(context: context, message: '기본 위치로 표시했어요. 지도를 움직여 교환 위치를 골라 주세요.', type: SnackBarType.info);
     await _updateAddress(LocationService.fallbackPosition);
   }
 
@@ -112,7 +102,7 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
       final newPosition = _locationService.positionToLatLng(position);
       // 지도를 현재 위치로 이동 + 현재 위치 점 표시
       await controller.updateCamera(NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)));
-      showCurrentLocationDot(controller);
+      showCurrentLocationDot(controller, newPosition);
       if (!mounted) return;
       setState(() {
         _currentPosition = newPosition;
@@ -171,8 +161,6 @@ class _ItemRegisterLocationScreenState extends State<ItemRegisterLocationScreen>
                           onMapReady: (controller) async {
                             if (!_mapControllerCompleter.isCompleted) {
                               _mapControllerCompleter.complete(controller);
-                              // 현재 위치 추적 활성화 (파란색 점 표시)
-                              showCurrentLocationDot(controller);
                             }
                           },
                           onCameraIdle: () async {

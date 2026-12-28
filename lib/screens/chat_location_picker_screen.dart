@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:romrom_fe/models/app_layout.dart';
@@ -26,14 +27,14 @@ import 'package:shadex/shadex.dart';
 
 /// 채팅 위치 보내기 - 위치 선택 화면
 /// 선택 완료 시 Navigator.pop(context, LocationAddress)로 반환
-class ChatLocationPickerScreen extends StatefulWidget {
+class ChatLocationPickerScreen extends ConsumerStatefulWidget {
   const ChatLocationPickerScreen({super.key});
 
   @override
-  State<ChatLocationPickerScreen> createState() => _ChatLocationPickerScreenState();
+  ConsumerState<ChatLocationPickerScreen> createState() => _ChatLocationPickerScreenState();
 }
 
-class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
+class _ChatLocationPickerScreenState extends ConsumerState<ChatLocationPickerScreen> {
   final _locationService = LocationService();
   NLatLng? _currentPosition;
   NLatLng? _selectedPosition;
@@ -52,30 +53,22 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
     _initializeLocation();
   }
 
-  /// 지도 시작 위치: 권한 확인 > 현재 위치 > 실패(권한 거부·위치 없음) 시 서울시청 + 안내
+  /// 지도 시작 위치: 인증 동네 > 서울시청 + 안내 (현재 위치는 버튼에서만 조회)
   Future<void> _initializeLocation() async {
-    final hasPermission = await _locationService.requestPermission();
-    final position = hasPermission ? await _locationService.getCurrentPosition() : null;
+    final neighborhood = await readNeighborhoodPosition(ref);
     if (!mounted) return;
-    if (position == null) {
-      await _startFromFallbackLocation(hasPermission: hasPermission);
+    if (neighborhood == null) {
+      await _startFromFallbackLocation();
       return;
     }
-    final latLng = _locationService.positionToLatLng(position);
-    setState(() => _currentPosition = latLng);
-    await _updateAddress(latLng);
+    setState(() => _currentPosition = neighborhood);
+    await _updateAddress(neighborhood);
   }
 
-  /// 서울시청 기준 시작 + 지도를 움직여 고르도록 안내 (권한 거부·위치 실패 문구 구분)
-  Future<void> _startFromFallbackLocation({required bool hasPermission}) async {
+  /// 서울시청 기준 시작 + 지도를 움직여 고르도록 안내
+  Future<void> _startFromFallbackLocation() async {
     setState(() => _currentPosition = LocationService.fallbackPosition);
-    CommonSnackBar.show(
-      context: context,
-      message: hasPermission
-          ? '현재 위치를 찾지 못해 서울시청 기준으로 보여드려요. 지도를 움직여 위치를 골라주세요.'
-          : '위치 권한이 없어 서울시청 기준으로 보여드려요. 지도를 움직여 위치를 골라주세요.',
-      type: SnackBarType.info,
-    );
+    CommonSnackBar.show(context: context, message: '서울시청 기준으로 보여드려요. 지도를 움직여 위치를 골라주세요.', type: SnackBarType.info);
     await _updateAddress(LocationService.fallbackPosition);
   }
 
@@ -111,7 +104,7 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
       final newPosition = _locationService.positionToLatLng(position);
       await controller.updateCamera(NCameraUpdate.fromCameraPosition(NCameraPosition(target: newPosition, zoom: 15)));
       if (!mounted) return;
-      showCurrentLocationDot(controller);
+      showCurrentLocationDot(controller, newPosition);
       setState(() => _currentPosition = newPosition);
       await _updateAddress(newPosition);
     } finally {
@@ -162,7 +155,6 @@ class _ChatLocationPickerScreenState extends State<ChatLocationPickerScreen> {
                           onMapReady: (controller) async {
                             if (!_mapControllerCompleter.isCompleted) {
                               _mapControllerCompleter.complete(controller);
-                              showCurrentLocationDot(controller);
                             }
                           },
                           onCameraIdle: () async {
