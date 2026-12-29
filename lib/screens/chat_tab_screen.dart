@@ -396,9 +396,14 @@ class _ChatTabScreenState extends ConsumerState<ChatTabScreen> with TickerProvid
                   ),
                 )
               else if (filteredRooms.isEmpty)
-                const SliverFillRemaining(
+                SliverFillRemaining(
                   hasScrollBody: false,
-                  child: EmptyStateView(icon: AppIcons.chat, centerText: '아직 채팅이 없어요'),
+                  child: EmptyStateView(
+                    icon: AppIcons.chat,
+                    centerText: '아직 채팅이 없어요',
+                    buttonText: '홈에서 둘러보기',
+                    onButtonTap: () => ref.read(currentTabIndexProvider.notifier).set(NavigationTabItems.home.index),
+                  ),
                 ),
 
               // 데이터 있을 때: 채팅방 리스트
