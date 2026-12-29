@@ -8,6 +8,9 @@ import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class ChatQuickReplyBar extends StatelessWidget {
+  // 문구 줄 오른쪽 끝이 옅어지는 폭
+  static const double _scrollFadeWidth = 24;
+
   // 노출 여부 (입력 가능·포커스·빈 입력일 때 true)
   final bool isVisible;
   final ValueChanged<String> onPhraseSelected;
@@ -44,10 +47,9 @@ class ChatQuickReplyBar extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (hasPhrases) ...[
-                Expanded(child: _buildPhraseScroller(visiblePhrases)),
-                const SizedBox(width: 8),
-              ] else
+              if (hasPhrases)
+                Expanded(child: _buildFadingEdge(_buildPhraseScroller(visiblePhrases)))
+              else
                 const SizedBox(width: 16),
               // 문구가 많아도 보이도록 스크롤 밖 줄 끝에 고정
               _buildEditButton(context, hasPhrases: hasPhrases),
@@ -58,10 +60,23 @@ class ChatQuickReplyBar extends StatelessWidget {
     );
   }
 
+  /// 오른쪽 끝을 옅게 > 잘린 것이 아니라 더 있음
+  Widget _buildFadingEdge(Widget child) {
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => LinearGradient(
+        colors: const [AppColors.textColorWhite, AppColors.textColorWhite, AppColors.transparent],
+        stops: [0, (1 - _scrollFadeWidth / bounds.width).clamp(0, 1), 1],
+      ).createShader(bounds),
+      child: child,
+    );
+  }
+
   Widget _buildPhraseScroller(List<String> visiblePhrases) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.only(left: 16),
+      // 끝까지 밀면 마지막 칩은 옅어지지 않음
+      padding: const EdgeInsets.only(left: 16, right: _scrollFadeWidth),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

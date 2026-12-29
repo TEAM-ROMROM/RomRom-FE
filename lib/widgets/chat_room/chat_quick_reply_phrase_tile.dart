@@ -11,7 +11,7 @@ import 'package:romrom_fe/widgets/common/app_pressable.dart';
 const double chatQuickReplyTouchTargetSize = 48;
 
 /// 문구 한 줄: 손잡이 끌기 > 순서, 누르기 > 고치기, 휴지통 > 삭제 (낭독기는 위·아래 옮기기 동작)
-class ChatQuickReplyPhraseTile extends StatelessWidget {
+class ChatQuickReplyPhraseTile extends StatefulWidget {
   // 목록 안 자리 (끌기 시작 위치)
   final int index;
   final String phrase;
@@ -34,6 +34,33 @@ class ChatQuickReplyPhraseTile extends StatelessWidget {
   });
 
   @override
+  State<ChatQuickReplyPhraseTile> createState() => _ChatQuickReplyPhraseTileState();
+}
+
+class _ChatQuickReplyPhraseTileState extends State<ChatQuickReplyPhraseTile> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 키보드 높이 구독: 목록이 줄어들 때마다 다시 호출
+    MediaQuery.viewInsetsOf(context);
+    _revealIfEditing();
+  }
+
+  @override
+  void didUpdateWidget(ChatQuickReplyPhraseTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isEditing) _revealIfEditing();
+  }
+
+  /// 고치는 줄이 목록 밖이면 보이게 스크롤 (배치가 끝난 뒤)
+  void _revealIfEditing() {
+    if (!widget.isEditing) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, alignment: 0.5);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -41,22 +68,26 @@ class ChatQuickReplyPhraseTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.secondaryBlack1,
           borderRadius: BorderRadius.circular(AppLayout.cardRadius),
-          border: Border.all(color: isEditing ? AppColors.primaryYellow : AppColors.transparent),
+          border: Border.all(color: widget.isEditing ? AppColors.primaryYellow : AppColors.transparent),
         ),
         child: Row(
           children: [
             ExcludeSemantics(
               child: ReorderableDragStartListener(
-                index: index,
+                index: widget.index,
                 child: const SizedBox(
                   width: chatQuickReplyTouchTargetSize,
                   height: chatQuickReplyTouchTargetSize,
-                  child: Icon(AppIcons.cardDrag, size: 18, color: AppColors.opacity60White),
+                  child: Icon(AppIcons.dragHandle, size: 20, color: AppColors.opacity60White),
                 ),
               ),
             ),
             Expanded(child: _buildPhraseText()),
-            ChatQuickReplyIconButton(icon: AppIcons.trash, label: '삭제, $phrase', onPressed: onDeletePressed),
+            ChatQuickReplyIconButton(
+              icon: AppIcons.trash,
+              label: '삭제, ${widget.phrase}',
+              onPressed: widget.onDeletePressed,
+            ),
           ],
         ),
       ),
@@ -66,24 +97,27 @@ class ChatQuickReplyPhraseTile extends StatelessWidget {
   Widget _buildPhraseText() {
     return Semantics(
       button: true,
-      label: phrase,
+      label: widget.phrase,
       onTapHint: '고치기',
-      onTap: onPressed,
+      onTap: widget.onPressed,
       customSemanticsActions: {
-        const CustomSemanticsAction(label: '위로 옮기기'): ?onMoveUp,
-        const CustomSemanticsAction(label: '아래로 옮기기'): ?onMoveDown,
+        const CustomSemanticsAction(label: '위로 옮기기'): ?widget.onMoveUp,
+        const CustomSemanticsAction(label: '아래로 옮기기'): ?widget.onMoveDown,
       },
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
+        onTap: widget.onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: chatQuickReplyTouchTargetSize),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(phrase, style: CustomTextStyles.p2.copyWith(color: AppColors.textColorWhite, height: 1.3)),
+              child: Text(
+                widget.phrase,
+                style: CustomTextStyles.p2.copyWith(color: AppColors.textColorWhite, height: 1.3),
+              ),
             ),
           ),
         ),

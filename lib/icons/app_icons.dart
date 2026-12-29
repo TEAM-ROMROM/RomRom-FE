@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 class AppIcons {
   AppIcons._();
@@ -8,6 +8,8 @@ class AppIcons {
 
   static const IconData requestManagement = IconData(0xe800, fontFamily: _kFontFam, fontPackage: _kFontPkg);
   static const IconData cardDrag = IconData(0xe801, fontFamily: _kFontFam, fontPackage: _kFontPkg);
+  // 순서 끌기 손잡이 (가로 줄): 아이콘 글꼴에 없어 Material 아이콘 사용
+  static const IconData dragHandle = Icons.drag_handle_rounded;
   static const IconData addItemPlus = IconData(0xe802, fontFamily: _kFontFam, fontPackage: _kFontPkg);
   static const IconData information = IconData(0xe803, fontFamily: _kFontFam, fontPackage: _kFontPkg);
   static const IconData warning = IconData(0xe804, fontFamily: _kFontFam, fontPackage: _kFontPkg);

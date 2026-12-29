@@ -150,6 +150,8 @@ class _ChatQuickReplyEditSheetState extends ConsumerState<_ChatQuickReplyEditShe
   Widget _buildPhraseList(List<String> phrases) {
     return CustomScrollView(
       shrinkWrap: true,
+      // 키보드가 한 번에 올라와도 고치는 줄이 남아 있게 전체를 만들어 둠 (최대 10줄)
+      cacheExtent: 2000,
       slivers: [
         SliverReorderableList(
           itemCount: phrases.length,
