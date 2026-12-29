@@ -41,6 +41,7 @@ import 'package:romrom_fe/services/open_chat_room_registry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:romrom_fe/providers/chat_input_draft_provider.dart';
 import 'package:romrom_fe/providers/chat_notification_guide_provider.dart';
+import 'package:romrom_fe/providers/chat_quick_replies_provider.dart';
 import 'package:romrom_fe/providers/chat_recommendation_provider.dart';
 import 'package:romrom_fe/providers/chat_repository_provider.dart';
 import 'package:romrom_fe/providers/chat_rooms_provider.dart';
@@ -58,6 +59,7 @@ import 'package:romrom_fe/widgets/chat_room/chat_appointment_proposal_sheet.dart
 import 'package:romrom_fe/widgets/chat_room/chat_connection_banner.dart';
 import 'package:romrom_fe/widgets/chat_room/chat_image_send_preview_sheet.dart';
 import 'package:romrom_fe/widgets/chat_room/chat_quick_reply_bar.dart';
+import 'package:romrom_fe/widgets/chat_room/chat_quick_reply_edit_sheet.dart';
 import 'package:romrom_fe/widgets/chat_room/chat_recommendation_banner.dart';
 import 'package:romrom_fe/widgets/chat_room/chat_room_message_list.dart';
 import 'package:romrom_fe/widgets/chat_room/chat_scroll_to_latest_button.dart';
@@ -394,7 +396,15 @@ class _ChatRoomScreenState extends _ChatRoomScreenStateFields
                 onActionPressed: _onRecommendedActionPressed,
                 onDismissed: _onRecommendationDismissed,
               ),
-              ChatQuickReplyBar(isVisible: _shouldShowQuickReplies, onPhraseSelected: _onQuickReplySelected),
+              // 문구 변경은 이 줄만 다시 그림
+              Consumer(
+                builder: (context, ref, child) => ChatQuickReplyBar(
+                  isVisible: _shouldShowQuickReplies,
+                  phrases: ref.watch(chatQuickRepliesProvider).valueOrNull,
+                  onPhraseSelected: _onQuickReplySelected,
+                  onEditPressed: _onEditQuickReplies,
+                ),
+              ),
               ChatInputBar(
                 controller: _messageController,
                 focusNode: _messageFocusNode,
