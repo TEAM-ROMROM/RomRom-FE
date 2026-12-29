@@ -42,11 +42,15 @@ class _RippleWidgetState extends State<RippleWidget> with TickerProviderStateMix
         TweenSequenceItem(tween: Tween(begin: 0.8, end: 0.0).chain(CurveTween(curve: AppMotion.standard)), weight: 85),
       ]).animate(c);
     }).toList();
+  }
 
-    // 1/3씩 오프셋을 줘서 3개가 항상 동시에 보이도록
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 1/4씩 오프셋을 줘서 원이 항상 함께 보이도록 (멈춰도 같은 간격)
     for (int i = 0; i < 4; i++) {
-      _controllers[i].value = i / 4;
-      _controllers[i].repeat();
+      if (!_controllers[i].isAnimating) _controllers[i].value = i / 4;
+      AppMotion.repeatUnlessReduced(context, _controllers[i], restingValue: i / 4);
     }
   }
 

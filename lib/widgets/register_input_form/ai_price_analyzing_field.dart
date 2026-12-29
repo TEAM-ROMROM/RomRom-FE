@@ -40,15 +40,23 @@ class _AiPriceAnalyzingFieldState extends State<AiPriceAnalyzingField> with Sing
       vsync: this,
       duration: const Duration(milliseconds: AiPriceAnalyzingField.analyzingCycleMilliseconds),
     );
-    if (widget.isAnalyzing) _analyzingAnimationController.repeat();
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.isAnalyzing) _startAnalyzingAnimation();
+  }
+
+  /// '동작 줄이기'면 테두리·문구만 고정 표시 (쉬머 띠는 필드 밖에 둠)
+  void _startAnalyzingAnimation() => AppMotion.repeatUnlessReduced(context, _analyzingAnimationController);
 
   @override
   void didUpdateWidget(covariant AiPriceAnalyzingField oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 분석 중일 때만 반복 애니메이션 (그 외 정지)
     if (widget.isAnalyzing && !oldWidget.isAnalyzing) {
-      _analyzingAnimationController.repeat();
+      _startAnalyzingAnimation();
     } else if (!widget.isAnalyzing && oldWidget.isAnalyzing) {
       _analyzingAnimationController.stop();
     }
