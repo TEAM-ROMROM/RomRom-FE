@@ -12,7 +12,9 @@ enum StorageKeys {
   // SharedPreferences: 알림 권한 안내 노출 여부 (bool, 설치당 1회, 로그아웃·탈퇴에도 유지) (#986)
   notificationPermissionPromptAsked('notificationPermissionPromptAsked'),
   // SharedPreferences: 물품 검색 최근 검색어 (StringList, 최신 순, 최대 10개, 회원별 키 '{key}_{memberId}') (#1008)
-  recentItemSearchKeywords('recentItemSearchKeywords');
+  recentItemSearchKeywords('recentItemSearchKeywords'),
+  // SharedPreferences: 채팅 빠른 답장 문구 (StringList, 보이는 순서, 최대 10개, 회원별 키 '{key}_{memberId}') (#1184)
+  chatQuickReplyPhrases('chatQuickReplyPhrases');
 
   final String key;
   const StorageKeys(this.key);
