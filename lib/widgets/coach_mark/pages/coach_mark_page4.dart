@@ -23,7 +23,7 @@ class _CoachMarkPage4State extends State<CoachMarkPage4> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000))..repeat();
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
 
     // 0~7%: fadein, 7~33%: 표시, 33~43%: fadeout
     // 43~100%: 0.001 유지 (완전히 0으로 두면 ticker가 멈춰 재개 시 부자연스러움)
@@ -62,6 +62,13 @@ class _CoachMarkPage4State extends State<CoachMarkPage4> with SingleTickerProvid
       TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.3).chain(CurveTween(curve: AppMotion.standard)), weight: 49),
       TweenSequenceItem(tween: ConstantTween(1.3), weight: 18),
     ]).animate(_controller);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 멈출 때는 카드를 누르고 있는 장면 (카드·누름 표시가 모두 보이는 지점)
+    AppMotion.repeatUnlessReduced(context, _controller, restingValue: 0.2);
   }
 
   @override

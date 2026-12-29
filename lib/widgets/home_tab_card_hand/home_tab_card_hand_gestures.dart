@@ -230,9 +230,9 @@ mixin _HomeTabCardHandGestures on _HomeTabCardHandStateFields, _HomeTabCardHandC
   /// 드롭 안내 아이콘 반복: 카드 당김 중에만 위아래 반복, 해제 시 정지 + 시작 위치 복귀
   void _syncDropGuideIconWithPulledCard() {
     final bool isCardPulled = _pulledCardId != null;
-    if (isCardPulled && !_iconAnimationController.isAnimating) {
-      _iconAnimationController.repeat(reverse: true);
-    } else if (!isCardPulled) {
+    if (isCardPulled) {
+      AppMotion.repeatUnlessReduced(context, _iconAnimationController, reverse: true);
+    } else {
       _iconAnimationController
         ..stop()
         ..value = 0.0;

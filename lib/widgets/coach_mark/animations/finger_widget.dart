@@ -25,8 +25,15 @@ class _FingerWidgetState extends State<FingerWidget> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))..repeat(reverse: true);
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000));
     _anim = CurvedAnimation(parent: _controller, curve: AppMotion.standard);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 멈출 때는 이동 범위 가운데
+    AppMotion.repeatUnlessReduced(context, _controller, restingValue: 0.5, reverse: true);
   }
 
   @override

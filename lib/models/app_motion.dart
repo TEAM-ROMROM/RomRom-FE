@@ -16,6 +16,22 @@ class AppMotion {
   /// '동작 줄이기'면 즉시 전환
   static Duration durationFor(BuildContext context, Duration duration) => isReduced(context) ? Duration.zero : duration;
 
+  /// 반복 움직임 시작. '동작 줄이기'면 [restingValue] 모습으로 멈춤
+  static void repeatUnlessReduced(
+    BuildContext context,
+    AnimationController controller, {
+    double restingValue = 0,
+    bool reverse = false,
+  }) {
+    if (isReduced(context)) {
+      controller
+        ..stop()
+        ..value = restingValue;
+    } else if (!controller.isAnimating) {
+      controller.repeat(reverse: reverse);
+    }
+  }
+
   // ─────────────────────────────────────────────
   // Duration 토큰 (5단계)
   // ─────────────────────────────────────────────

@@ -210,7 +210,6 @@ class _HomeTabCardHandState extends _HomeTabCardHandStateFields
 
     // highlightedItemIds가 이미 있으면 재정렬 포함 전체 시퀀스 실행
     if (widget.highlightedItemIds.isNotEmpty) {
-      _highlightPulseController.repeat(reverse: true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _reorderForAiHighlight(widget.highlightedItemIds);
       });
@@ -225,6 +224,7 @@ class _HomeTabCardHandState extends _HomeTabCardHandStateFields
       _layout = CardHandLayout.fromScreenWidth(MediaQuery.of(context).size.width);
       _layoutInitialized = true;
     }
+    if (widget.highlightedItemIds.isNotEmpty) _startHighlightPulse();
   }
 
   @override
@@ -252,9 +252,7 @@ class _HomeTabCardHandState extends _HomeTabCardHandStateFields
 
     if (!listEquals(widget.highlightedItemIds, oldWidget.highlightedItemIds)) {
       if (widget.highlightedItemIds.isNotEmpty) {
-        if (!_highlightPulseController.isAnimating) {
-          _highlightPulseController.repeat(reverse: true);
-        }
+        _startHighlightPulse();
         // 재정렬 + orbit 복귀 + float 애니메이션 순서로 실행
         _reorderForAiHighlight(widget.highlightedItemIds);
       } else {
@@ -270,6 +268,10 @@ class _HomeTabCardHandState extends _HomeTabCardHandStateFields
       }
     }
   }
+
+  /// 추천 카드 빛 반복 ('동작 줄이기'면 가장 밝은 상태 고정)
+  void _startHighlightPulse() =>
+      AppMotion.repeatUnlessReduced(context, _highlightPulseController, restingValue: 1, reverse: true);
 
   void _initializeAnimations() {
     // 팬 애니메이션 (카드 펼치기, 강한 감속)
