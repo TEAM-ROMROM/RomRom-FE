@@ -12,6 +12,7 @@ import 'package:romrom_fe/providers/report_repository_provider.dart';
 import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/widgets/common/common_modal.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 /// 신고하기 페이지: 물품·회원·채팅 메시지 공용 (대상 종류별 사유 목록·신고 API)
 /// 신고 성공 시 pop(true), 실패 시 오류 모달 후 화면 유지
@@ -234,8 +235,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget _buildReasonRow(ReportReason reason) {
     return Padding(
       padding: EdgeInsets.only(bottom: 24.h),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: AppPressable(
+        enableRipple: false,
+        scaleDown: AppPressable.scaleCard,
         onTap: () => _toggleReason(reason),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,

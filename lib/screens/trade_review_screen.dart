@@ -16,6 +16,7 @@ import 'package:romrom_fe/widgets/common/common_modal.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/trade/rating_option_button.dart';
 import 'package:romrom_fe/widgets/trade/trade_review_comment_field.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 /// 교환 완료 후 리뷰 작성 화면: 1단계 만족도 > 2단계 태그(평가별)·한마디 > 제출 후 원래 화면 복귀 (pop(true))
 class TradeReviewScreen extends ConsumerStatefulWidget {
@@ -127,7 +128,9 @@ class _TradeReviewScreenState extends ConsumerState<TradeReviewScreen> {
                   SizedBox(height: 16.h),
 
                   /// 닫기 버튼
-                  GestureDetector(
+                  AppPressable(
+                    enableRipple: false,
+                    scaleDown: AppPressable.scaleIcon,
                     onTap: () => Navigator.of(context).pop(),
                     child: Icon(AppIcons.cancel, color: AppColors.textColorWhite, size: 24.sp, semanticLabel: '닫기'),
                   ),
@@ -203,7 +206,9 @@ class _TradeReviewScreenState extends ConsumerState<TradeReviewScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(height: 16.h),
-                      GestureDetector(
+                      AppPressable(
+                        enableRipple: false,
+                        scaleDown: AppPressable.scaleIcon,
                         onTap: () => setState(() => _step = 1),
                         child: const Icon(Icons.arrow_back_ios, color: AppColors.textColorWhite),
                       ),
@@ -266,8 +271,9 @@ class _TradeReviewScreenState extends ConsumerState<TradeReviewScreen> {
     final isSelected = _selectedTags.contains(tag);
     return Padding(
       padding: EdgeInsets.only(bottom: 24.h),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: AppPressable(
+        enableRipple: false,
+        scaleDown: AppPressable.scaleCard,
         onTap: () => setState(() {
           isSelected ? _selectedTags.remove(tag) : _selectedTags.add(tag);
         }),

@@ -12,6 +12,7 @@ import 'package:romrom_fe/widgets/common/cached_image.dart';
 import 'package:romrom_fe/widgets/common/common_modal.dart';
 import 'package:romrom_fe/widgets/common/request_management_trade_option_tag.dart';
 import 'package:romrom_fe/widgets/user_profile_circular_avatar.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 /// 채팅방 상단 거래 아이템 정보 카드
 class ChatTradeInfoCard extends StatelessWidget {
@@ -48,7 +49,8 @@ class ChatTradeInfoCard extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              GestureDetector(
+              AppPressable(
+                enableRipple: false,
                 onTap: () => _navigateToItem(
                   context,
                   itemId: targetItem?.itemId,
@@ -73,7 +75,9 @@ class ChatTradeInfoCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.primaryBlack, width: 2.w),
                   ),
-                  child: GestureDetector(
+                  child: AppPressable(
+                    enableRipple: false,
+                    scaleDown: AppPressable.scaleIcon,
                     onTap: opponentId != null
                         ? () => context.navigateTo(screen: MemberProfileScreen(memberId: opponentId))
                         : () => CommonModal.error(
@@ -126,7 +130,8 @@ class ChatTradeInfoCard extends StatelessWidget {
               ],
             ),
           ),
-          GestureDetector(
+          AppPressable(
+            enableRipple: false,
             onTap: () => _navigateToItem(
               context,
               itemId: myItem?.itemId,

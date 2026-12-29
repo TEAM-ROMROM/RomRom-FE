@@ -8,6 +8,7 @@ import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/utils/image_decode_size.dart';
 import 'package:romrom_fe/widgets/common/cached_image.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 /// 사진 목록 순서: 기존 서버 사진 > 새로 고른 로컬 사진 (index 공통)
 class RegisterImagePickerSection extends StatelessWidget {
@@ -75,7 +76,8 @@ class RegisterImagePickerSection extends StatelessWidget {
 
   /// 사진 추가 버튼 (현재 장수/10, 저장 중 탭 무시)
   Widget _buildAddImageButton() {
-    return GestureDetector(
+    return AppPressable(
+      enableRipple: false,
       onTap: isEditingEnabled ? onAddImageTap : null,
       child: Container(
         width: 80.w,
@@ -104,7 +106,8 @@ class RegisterImagePickerSection extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          GestureDetector(
+          AppPressable(
+            enableRipple: false,
             onTap: () => onImageTap(index),
             child: Hero(
               tag: 'item_image_$index',
@@ -114,7 +117,9 @@ class RegisterImagePickerSection extends StatelessWidget {
           Positioned(
             top: -6.h,
             right: -6.h,
-            child: GestureDetector(
+            child: AppPressable(
+              enableRipple: false,
+              scaleDown: AppPressable.scaleIcon,
               onTap: isEditingEnabled ? () => onDeleteImageTap(index) : null,
               child: Container(
                 width: 22.h,

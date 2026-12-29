@@ -17,6 +17,7 @@ import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class TermAgreementStep extends ConsumerStatefulWidget {
   final VoidCallback onNext;
@@ -128,8 +129,9 @@ class _TermAgreementStepState extends ConsumerState<TermAgreementStep> {
         children: [
           SizedBox(height: 40.h), // 상단 공간
           // 약관 전체 동의
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          AppPressable(
+            enableRipple: false,
+            scaleDown: AppPressable.scaleCard,
             onTap: () {
               setState(() {
                 final newValue = !_allTermsChecked;
@@ -224,8 +226,9 @@ class _TermAgreementStepState extends ConsumerState<TermAgreementStep> {
 
   // 약관 항목 생성 함수
   Widget _buildTermsItem(TermsType term) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return AppPressable(
+      enableRipple: false,
+      scaleDown: AppPressable.scaleCard,
       onTap: () {
         setState(() {
           _termsChecked[term] = !(_termsChecked[term] ?? false);
@@ -263,7 +266,9 @@ class _TermAgreementStepState extends ConsumerState<TermAgreementStep> {
           ),
 
           // 상세 보기 버튼
-          GestureDetector(
+          AppPressable(
+            enableRipple: false,
+            scaleDown: AppPressable.scaleIcon,
             onTap: () async {
               if (_termsContents != null) {
                 final termsContent = _termsContents![term]!;

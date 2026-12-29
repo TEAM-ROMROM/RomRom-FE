@@ -31,6 +31,7 @@ import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/empty_state_view.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/skeletons/my_like_list_skeleton.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class MyLikeListScreen extends ConsumerStatefulWidget {
   const MyLikeListScreen({super.key});
@@ -261,7 +262,9 @@ class _MyLikeListScreenState extends ConsumerState<MyLikeListScreen> {
 
           return AppFadeSlideIn(
             delay: Duration(milliseconds: index * AppMotion.staggerDelayMs),
-            child: GestureDetector(
+            child: AppPressable(
+              enableRipple: false,
+              scaleDown: AppPressable.scaleCard,
               onTap: () async {
                 final itemId = item.itemId;
                 await context.navigateTo(
@@ -380,7 +383,9 @@ class _MyLikeListScreenState extends ConsumerState<MyLikeListScreen> {
                                 ],
                               ),
                               // 좋아요 버튼 (아이콘+원)
-                              GestureDetector(
+                              AppPressable(
+                                enableRipple: false,
+                                scaleDown: AppPressable.scaleIcon,
                                 onTap: () async {
                                   // 해제·재등록 모두 같은 토글 (실패 시 SnackBar는 itemLikeProvider에서 자동 표시)
                                   await ref.read(itemLikeProvider.notifier).toggle(item.itemId);
