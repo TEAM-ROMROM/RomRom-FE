@@ -115,7 +115,7 @@ class _KeywordAlertSettingsScreenState extends ConsumerState<KeywordAlertSetting
     );
   }
 
-  /// 본문: 첫 로드 실패 > 다시 시도, 그 외 > 설명 + 입력 + 개수 + 목록(불러오는 중 > 스피너)
+  /// 본문: 첫 로드 실패 > 다시 시도, 그 외 > 설명 + 입력 + 개수 + 목록(불러오는 중 > 자리 모양)
   Widget _buildBody() {
     final keywordAlertsAsync = ref.watch(keywordAlertsProvider);
     final keywordAlertsState = keywordAlertsAsync.valueOrNull;

@@ -8,14 +8,7 @@ PaintingEffect appSkeletonEffect(BuildContext context) => AppMotion.isReduced(co
     ? const SolidColorEffect(color: AppColors.opacity10White)
     : const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White);
 
-/// 앱 전역 공통 스켈레톤 로딩 래퍼 (영역을 꽉 채우는 본문용, Sliver 불가)
-///
-/// - 로딩 중: [AppMotion.skeletonDelay] 뒤 자리 모양이 서서히 나타남
-/// - 로딩 완료: fade 전환으로 실제 child 표시
-///
-/// ```dart
-/// AppSkeleton(isLoading: _isLoading, skeleton: const MyListSkeleton(), child: _buildContent())
-/// ```
+/// 본문 로딩 공통 래퍼: 자리 모양 지연 등장, 내용 fade 전환 (영역을 꽉 채움, Sliver 불가)
 class AppSkeleton extends StatelessWidget {
   const AppSkeleton({
     super.key,
