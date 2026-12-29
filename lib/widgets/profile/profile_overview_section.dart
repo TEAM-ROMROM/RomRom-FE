@@ -20,6 +20,7 @@ import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/image_source_bottom_sheet.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/user_profile_circular_avatar.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class ProfileOverviewSection extends ConsumerStatefulWidget {
   final String nickname;
@@ -178,7 +179,8 @@ class _ProfileOverviewSectionState extends ConsumerState<ProfileOverviewSection>
         isDeleteAccount: widget.accountStatus == AccountStatus.deleteAccount.serverName,
       );
     }
-    return GestureDetector(
+    return AppPressable(
+      enableRipple: false,
       onTap: _onPickImage,
       child: Stack(
         clipBehavior: Clip.none,
@@ -262,7 +264,9 @@ class _ProfileOverviewSectionState extends ConsumerState<ProfileOverviewSection>
                           hintText: '롬롬유저1234',
                           hintStyle: style.copyWith(color: AppColors.opacity30White),
                           contentPadding: const EdgeInsets.all(8),
-                          suffix: GestureDetector(
+                          suffix: AppPressable(
+                            enableRipple: false,
+                            scaleDown: AppPressable.scaleIcon,
                             onTap: () {
                               nicknameController.clear();
                               setState(() => _nickname = '');
@@ -339,7 +343,9 @@ class _ProfileOverviewSectionState extends ConsumerState<ProfileOverviewSection>
         if (!nicknameFocusNode.hasFocus && _nickname.isNotEmpty)
           Transform.translate(
             offset: Offset(iconOffsetX, 0.0),
-            child: GestureDetector(
+            child: AppPressable(
+              enableRipple: false,
+              scaleDown: AppPressable.scaleIcon,
               onTap: () {
                 setState(() => _isEditingNickname = true);
                 widget.onShowSaveButton?.call();

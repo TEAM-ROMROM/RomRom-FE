@@ -6,6 +6,7 @@ import 'package:romrom_fe/icons/app_icons.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/models/item_wanted_category_policy.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class RegisterWantedCategoryField extends StatelessWidget {
   static const String hintText = '상관없어요 (최대 $maximumWantedItemCategoryCount개 선택)';
@@ -18,7 +19,9 @@ class RegisterWantedCategoryField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasSelection = selectedCategories.isNotEmpty;
-    return GestureDetector(
+    return AppPressable(
+      enableRipple: false,
+      scaleDown: AppPressable.scaleCard,
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),

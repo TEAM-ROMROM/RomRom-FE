@@ -196,8 +196,9 @@ class _ProfileExchangeSectionState extends ConsumerState<ProfileExchangeSection>
 
   /// 목록 자리 중앙 안내 문구 (빈 상태·실패 공통, 탭 동작 선택)
   Widget _buildCenterMessage(String message, {VoidCallback? onTap}) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return AppPressable(
+      enableRipple: false,
+      scaleDown: AppPressable.scaleCard,
       onTap: onTap,
       child: SizedBox(
         height: 163.w,

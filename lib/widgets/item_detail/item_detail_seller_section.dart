@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/user_profile_circular_avatar.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class ItemDetailSellerSection extends StatelessWidget {
   final String? profileUrl;
@@ -38,7 +39,8 @@ class ItemDetailSellerSection extends StatelessWidget {
       margin: EdgeInsets.symmetric(vertical: 16.h),
       child: Row(
         children: [
-          GestureDetector(
+          AppPressable(
+            enableRipple: false,
             onTap: onProfileTap,
             child: UserProfileCircularAvatar(
               avatarSize: const Size(40, 40),
@@ -47,7 +49,7 @@ class ItemDetailSellerSection extends StatelessWidget {
             ),
           ),
           SizedBox(width: 10.w),
-          GestureDetector(onTap: onProfileTap, child: _buildNicknameAndLocation()),
+          AppPressable(enableRipple: false, onTap: onProfileTap, child: _buildNicknameAndLocation()),
           const Spacer(),
           Column(
             children: [

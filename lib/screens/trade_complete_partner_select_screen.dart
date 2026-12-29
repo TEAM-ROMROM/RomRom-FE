@@ -20,6 +20,7 @@ import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/trade/trade_partner_row.dart';
 import 'package:romrom_fe/widgets/trade_request_target_preview.dart';
 import 'package:romrom_fe/widgets/skeletons/trade_partner_select_skeleton.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 /// 교환 완료 처리 시 교환 상대를 선택하는 화면
 /// 결과: 채팅 상대(채팅방 ID) 또는 앱 밖에서 교환 (`TradeCompletePartnerSelection`), 닫으면 null
@@ -170,8 +171,8 @@ class _TradeCompletePartnerSelectScreenState extends ConsumerState<TradeComplete
 
   /// '채팅 없이 교환했어요' 링크 (채팅 상대 없음·탈퇴·조회 실패 시에도 교환 완료 가능)
   Widget _buildOutsideAppTradeLink() {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return AppPressable(
+      enableRipple: false,
       onTap: _onCompletedOutsideAppPressed,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -202,7 +203,9 @@ class _TradeCompletePartnerSelectScreenState extends ConsumerState<TradeComplete
   Widget _buildPartnerRow(ChatRoomDetailDto room) {
     final isSelected = _selectedChatRoomId == room.chatRoomId;
     final isDeletedPartner = _isDeletedPartner(room);
-    return GestureDetector(
+    return AppPressable(
+      enableRipple: false,
+      scaleDown: AppPressable.scaleCard,
       onTap: () {
         if (room.chatRoomId == null) return;
         if (isDeletedPartner) {

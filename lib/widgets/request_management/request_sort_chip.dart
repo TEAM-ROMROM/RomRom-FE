@@ -4,6 +4,7 @@ import 'package:romrom_fe/enums/request_sort_type.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
 import 'package:romrom_fe/widgets/common/request_sort_bottom_sheet.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class RequestSortChip extends StatelessWidget {
   final RequestSortType currentSort;
@@ -13,7 +14,8 @@ class RequestSortChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return AppPressable(
+      enableRipple: false,
       onTap: () => RequestSortBottomSheet.show(context: context, currentSort: currentSort, onSelected: onChanged),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),

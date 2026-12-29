@@ -5,6 +5,7 @@ import 'package:romrom_fe/enums/item_categories.dart';
 import 'package:romrom_fe/enums/item_text_field_phrase.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 class RegisterCategoryField extends StatelessWidget {
   final ItemCategories? selectedCategory;
@@ -25,7 +26,9 @@ class RegisterCategoryField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
+        AppPressable(
+          enableRipple: false,
+          scaleDown: AppPressable.scaleCard,
           onTap: onTap,
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),

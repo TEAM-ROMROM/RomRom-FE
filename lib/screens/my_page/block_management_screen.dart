@@ -17,6 +17,7 @@ import 'package:romrom_fe/widgets/common/empty_state_view.dart';
 import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/user_profile_circular_avatar.dart';
+import 'package:romrom_fe/widgets/common/app_pressable.dart';
 
 /// 차단 관리 화면
 class BlockManagementScreen extends ConsumerStatefulWidget {
@@ -125,7 +126,9 @@ class _BlockManagementScreenState extends ConsumerState<BlockManagementScreen> {
 
   /// 차단된 회원 아이템 위젯
   Widget _buildBlockedMemberItem(Member member) {
-    return GestureDetector(
+    return AppPressable(
+      enableRipple: false,
+      scaleDown: AppPressable.scaleCard,
       onTap: () async {
         if (member.memberId != null) {
           // 프로필 화면 차단 상태 동기화는 memberBlockProvider 캐시로 자동 전파됨.
@@ -175,7 +178,8 @@ class _BlockManagementScreenState extends ConsumerState<BlockManagementScreen> {
     final isCurrentlyBlocked = ref.watch(memberBlockProvider.select((s) => s.isBlocked(memberId)));
     final isUnblocked = !isCurrentlyBlocked;
 
-    return GestureDetector(
+    return AppPressable(
+      enableRipple: false,
       onTap: () => isUnblocked ? _handleBlock(memberId) : _handleUnblock(memberId),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
