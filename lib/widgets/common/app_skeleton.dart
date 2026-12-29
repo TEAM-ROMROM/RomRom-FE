@@ -8,22 +8,14 @@ PaintingEffect appSkeletonEffect(BuildContext context) => AppMotion.isReduced(co
     ? const SolidColorEffect(color: AppColors.opacity10White)
     : const ShimmerEffect(baseColor: AppColors.opacity10White, highlightColor: AppColors.opacity30White);
 
-/// 앱 전역 공통 스켈레톤 로딩 래퍼
+/// 앱 전역 공통 스켈레톤 로딩 래퍼 (영역을 꽉 채우는 본문용, Sliver 불가)
 ///
-/// - 로딩 중: skeleton 위젯을 Skeletonizer shimmer로 표시
+/// - 로딩 중: [AppMotion.skeletonDelay] 뒤 자리 모양이 서서히 나타남
 /// - 로딩 완료: fade 전환으로 실제 child 표시
-/// - shimmer 색상 통일 (opacity10White → opacity30White)
 ///
-/// 사용 예:
 /// ```dart
-/// AppSkeleton(
-///   isLoading: _isLoading,
-///   skeleton: MyScreenSkeleton(),
-///   child: MyActualContent(),
-/// )
+/// AppSkeleton(isLoading: _isLoading, skeleton: const MyListSkeleton(), child: _buildContent())
 /// ```
-///
-/// SliverList 화면에서는 skeleton/child 모두 Sliver 위젯으로 전달.
 class AppSkeleton extends StatelessWidget {
   const AppSkeleton({
     super.key,
@@ -47,20 +39,31 @@ class AppSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: fadeDuration,
+      duration: AppMotion.durationFor(context, fadeDuration),
       switchInCurve: AppMotion.entry,
       switchOutCurve: AppMotion.entry,
-      transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-      child: isLoading
-          ? Skeletonizer(
-              key: const ValueKey('skeleton'),
-              enabled: true,
-              effect: appSkeletonEffect(context),
-              textBoneBorderRadius: const TextBoneBorderRadius.fromHeightFactor(.3),
-              ignoreContainers: true,
-              child: skeleton,
-            )
-          : KeyedSubtree(key: const ValueKey('content'), child: child),
+      layoutBuilder: (currentChild, previousChildren) =>
+          Stack(fit: StackFit.expand, children: [...previousChildren, ?currentChild]),
+      child: isLoading ? _buildDelayedSkeleton(context) : KeyedSubtree(key: const ValueKey('content'), child: child),
+    );
+  }
+
+  /// 대기 시간 동안 투명 > fade 로 등장 (Timer 없이 애니메이션 구간으로 처리)
+  Widget _buildDelayedSkeleton(BuildContext context) {
+    final totalDuration = AppMotion.skeletonDelay + AppMotion.fast;
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey('skeleton'),
+      tween: Tween(begin: 0, end: 1),
+      duration: totalDuration,
+      curve: Interval(AppMotion.skeletonDelay.inMilliseconds / totalDuration.inMilliseconds, 1),
+      builder: (_, opacity, skeletonChild) => Opacity(opacity: opacity, child: skeletonChild),
+      child: Skeletonizer(
+        enabled: true,
+        effect: appSkeletonEffect(context),
+        textBoneBorderRadius: const TextBoneBorderRadius.fromHeightFactor(.3),
+        ignoreContainers: true,
+        child: skeleton,
+      ),
     );
   }
 }

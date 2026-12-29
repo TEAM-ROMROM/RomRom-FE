@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/skeletons/notice_detail_skeleton.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 import 'package:romrom_fe/models/apis/objects/announcement.dart';
 import 'package:romrom_fe/models/app_colors.dart';
 import 'package:romrom_fe/models/app_theme.dart';
@@ -10,7 +12,6 @@ import 'package:romrom_fe/utils/home_popup_link_opener.dart';
 import 'package:romrom_fe/widgets/common/cached_image.dart';
 import 'package:romrom_fe/widgets/common/completion_button.dart';
 import 'package:romrom_fe/widgets/common/empty_state_view.dart';
-import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 
 /// 공지 상세 화면: 공지 1건 조회 (로딩·실패 다시 시도) > 제목·작성일·이미지·본문·링크 버튼 (#1007)
@@ -72,9 +73,11 @@ class _NoticeDetailScreenState extends ConsumerState<NoticeDetailScreen> {
     );
   }
 
-  /// 본문: 로딩 > 인디케이터, 실패 > 다시 시도, 그 외 > 공지 내용
-  Widget _buildBody() {
-    if (_isLoading) return const Center(child: CommonLoadingIndicator());
+  /// 본문: 로딩 > 자리 모양, 실패 > 다시 시도, 그 외 > 공지 내용
+  Widget _buildBody() =>
+      AppSkeleton(isLoading: _isLoading, skeleton: const NoticeDetailSkeleton(), child: _buildContent());
+
+  Widget _buildContent() {
     final announcement = _announcement;
     if (_hasLoadError || announcement == null) {
       return EmptyStateView.error(centerText: '공지사항을 불러오지 못했어요', onRetry: _retryLoadAnnouncement);
