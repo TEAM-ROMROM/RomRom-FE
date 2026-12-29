@@ -76,6 +76,9 @@ class AppMotion {
   // 스켈레톤 shimmer 설정
   // ─────────────────────────────────────────────
 
+  /// 로딩 자리 모양을 보이기 전 대기 (이보다 짧은 로딩은 번쩍임 없이 내용만 나타남)
+  static const Duration skeletonDelay = Duration(milliseconds: 150);
+
   /// 리스트 stagger 간격 — 아이템 인덱스 당 딜레이 (ms)
   static const int staggerDelayMs = 30;
 

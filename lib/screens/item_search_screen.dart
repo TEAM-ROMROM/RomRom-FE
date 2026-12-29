@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/skeletons/item_search_result_skeleton.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 import 'package:romrom_fe/enums/item_categories.dart';
 import 'package:romrom_fe/enums/item_search_sort_field.dart';
 import 'package:romrom_fe/icons/app_icons.dart';
@@ -15,7 +17,6 @@ import 'package:romrom_fe/states/item_search_state.dart';
 import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:romrom_fe/widgets/common/empty_state_view.dart';
 import 'package:romrom_fe/widgets/common/item_category_multi_select_bottom_sheet.dart';
-import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/item_search/item_search_filter_bar.dart';
 import 'package:romrom_fe/widgets/item_search/item_search_recent_keywords_view.dart';
 import 'package:romrom_fe/widgets/item_search/item_search_result_list.dart';
@@ -191,11 +192,11 @@ class _ItemSearchScreenState extends ConsumerState<ItemSearchScreen> {
     );
   }
 
-  /// 본문: 검색 전 > 최근 검색어, 로딩 > 스피너, 실패 > 다시 시도, 결과 없음 > 안내, 그 외 > 결과 목록
+  /// 본문: 검색 전 > 최근 검색어, 로딩 > 자리 모양, 실패 > 다시 시도, 결과 없음 > 안내, 그 외 > 결과 목록
   Widget _buildSearchBody() {
     final searchAsync = ref.watch(itemSearchProvider);
-    return searchAsync.when(
-      loading: () => const Center(child: CommonLoadingIndicator()),
+    final content = searchAsync.when<Widget?>(
+      loading: () => null,
       error: (_, _) => EmptyStateView.error(onRetry: _researchWithCurrentFilters),
       data: (searchState) {
         if (!searchState.hasSearched) return _buildRecentKeywords();
@@ -208,6 +209,11 @@ class _ItemSearchScreenState extends ConsumerState<ItemSearchScreen> {
         }
         return _buildResultList(searchState);
       },
+    );
+    return AppSkeleton(
+      isLoading: content == null,
+      skeleton: const ItemSearchResultSkeleton(),
+      child: content ?? const SizedBox.shrink(),
     );
   }
 

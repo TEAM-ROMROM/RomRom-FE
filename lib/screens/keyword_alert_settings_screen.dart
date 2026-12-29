@@ -1,3 +1,5 @@
+import 'package:romrom_fe/widgets/skeletons/keyword_alert_list_skeleton.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +12,6 @@ import 'package:romrom_fe/providers/keyword_alerts_provider.dart';
 import 'package:romrom_fe/states/keyword_alerts_state.dart';
 import 'package:romrom_fe/utils/keyword_alert_rules.dart';
 import 'package:romrom_fe/widgets/common/empty_state_view.dart';
-import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/keyword_alert/keyword_alert_actions.dart';
 import 'package:romrom_fe/widgets/keyword_alert/keyword_alert_input_row.dart';
@@ -114,7 +115,7 @@ class _KeywordAlertSettingsScreenState extends ConsumerState<KeywordAlertSetting
     );
   }
 
-  /// 본문: 첫 로드 실패 > 다시 시도, 그 외 > 설명 + 입력 + 개수 + 목록(불러오는 중 > 스피너)
+  /// 본문: 첫 로드 실패 > 다시 시도, 그 외 > 설명 + 입력 + 개수 + 목록(불러오는 중 > 자리 모양)
   Widget _buildBody() {
     final keywordAlertsAsync = ref.watch(keywordAlertsProvider);
     final keywordAlertsState = keywordAlertsAsync.valueOrNull;
@@ -147,13 +148,17 @@ class _KeywordAlertSettingsScreenState extends ConsumerState<KeywordAlertSetting
           _buildCountHeader(keywordAlertsState),
           SizedBox(height: 12.h),
           Expanded(
-            child: keywordAlertsState == null
-                ? const Center(child: CommonLoadingIndicator())
-                : KeywordAlertList(
-                    keywordAlerts: keywordAlertsState.keywordAlerts,
-                    deletingKeywordAlertIds: _deletingKeywordAlertIds,
-                    onDeletePressed: _onDeletePressed,
-                  ),
+            child: AppSkeleton(
+              isLoading: keywordAlertsState == null,
+              skeleton: const KeywordAlertListSkeleton(),
+              child: keywordAlertsState == null
+                  ? const SizedBox.shrink()
+                  : KeywordAlertList(
+                      keywordAlerts: keywordAlertsState.keywordAlerts,
+                      deletingKeywordAlertIds: _deletingKeywordAlertIds,
+                      onDeletePressed: _onDeletePressed,
+                    ),
+            ),
           ),
         ],
       ),

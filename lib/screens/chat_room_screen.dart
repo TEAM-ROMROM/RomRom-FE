@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:romrom_fe/widgets/skeletons/chat_room_skeleton.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 import 'package:romrom_fe/enums/account_status.dart';
 import 'package:romrom_fe/enums/chat_recommended_action.dart';
 import 'package:romrom_fe/enums/message_type.dart';
@@ -59,7 +61,6 @@ import 'package:romrom_fe/widgets/chat_room/chat_quick_reply_bar.dart';
 import 'package:romrom_fe/widgets/chat_room/chat_recommendation_banner.dart';
 import 'package:romrom_fe/widgets/chat_room/chat_room_message_list.dart';
 import 'package:romrom_fe/widgets/chat_room/chat_scroll_to_latest_button.dart';
-import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/chat_room_app_bar.dart';
 import 'package:romrom_fe/widgets/chat_trade_info_card.dart';
 import 'package:romrom_fe/widgets/common/exchange_request_bottom_sheet.dart';
@@ -354,7 +355,7 @@ class _ChatRoomScreenState extends _ChatRoomScreenStateFields
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: AppColors.primaryBlack,
-        body: Center(child: CommonLoadingIndicator()),
+        body: AppSkeleton(isLoading: true, skeleton: ChatRoomSkeleton(), child: SizedBox.shrink()),
       );
     }
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:romrom_fe/widgets/skeletons/blocked_member_list_skeleton.dart';
+import 'package:romrom_fe/widgets/common/app_skeleton.dart';
 import 'package:romrom_fe/enums/account_status.dart';
 import 'package:romrom_fe/enums/snack_bar_type.dart';
 import 'package:romrom_fe/models/apis/objects/member.dart';
@@ -14,7 +16,6 @@ import 'package:romrom_fe/utils/common_utils.dart';
 import 'package:romrom_fe/utils/error_utils.dart';
 import 'package:romrom_fe/widgets/common/common_snack_bar.dart';
 import 'package:romrom_fe/widgets/common/empty_state_view.dart';
-import 'package:romrom_fe/widgets/common/loading_indicator.dart';
 import 'package:romrom_fe/widgets/common_app_bar.dart';
 import 'package:romrom_fe/widgets/user_profile_circular_avatar.dart';
 import 'package:romrom_fe/widgets/common/app_pressable.dart';
@@ -84,14 +85,16 @@ class _BlockManagementScreenState extends ConsumerState<BlockManagementScreen> {
     return Scaffold(
       backgroundColor: AppColors.primaryBlack,
       appBar: CommonAppBar(title: '차단 관리', showBottomBorder: false, onBackPressed: () => Navigator.pop(context)),
-      body: _isLoading
-          ? const Center(child: CommonLoadingIndicator())
-          : _hasLoadError
-          ? EmptyStateView.error(centerText: '차단 목록을 불러오지 못했어요', onRetry: _retryLoadBlockedMembers)
-          : _blockedMembers.isEmpty
-          ? _buildEmptyState()
-          : _buildBlockedMembersList(),
+      body: AppSkeleton(isLoading: _isLoading, skeleton: const BlockedMemberListSkeleton(), child: _buildContent()),
     );
+  }
+
+  /// 본문: 실패 > 다시 시도, 비었으면 안내, 그 외 > 목록
+  Widget _buildContent() {
+    if (_hasLoadError) {
+      return EmptyStateView.error(centerText: '차단 목록을 불러오지 못했어요', onRetry: _retryLoadBlockedMembers);
+    }
+    return _blockedMembers.isEmpty ? _buildEmptyState() : _buildBlockedMembersList();
   }
 
   /// 빈 상태 위젯
