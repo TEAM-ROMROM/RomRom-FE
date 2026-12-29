@@ -1,14 +1,34 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-29T04:35:39Z",
-    "currentVersion": "1.10.234",
-    "totalReleases": 150,
+    "lastUpdated": "2026-12-29T15:03:43Z",
+    "currentVersion": "1.10.235",
+    "totalReleases": 151,
     "projectType": "flutter",
     "projectTypes": [
       "flutter"
     ]
   },
   "releases": [
+    {
+      "version": "1.10.235",
+      "project_type": "flutter",
+      "project_types": [
+        "flutter"
+      ],
+      "date": "2026-12-29",
+      "pr_number": 1186,
+      "raw_summary": "## 릴리스 노트\n\n**새 기능**\n- 채팅의 빠른 답장 문구를 내 말로 바꿀 수 있어요\n- 끌어서 순서를 바꾸고, 언제든 기본 문구로 되돌릴 수 있어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "채팅의 빠른 답장 문구를 내 말로 바꿀 수 있어요",
+            "끌어서 순서를 바꾸고, 언제든 기본 문구로 되돌릴 수 있어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "1.10.234",
       "project_type": "flutter",
