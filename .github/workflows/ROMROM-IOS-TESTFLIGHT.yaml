@@ -36,7 +36,7 @@ on:
 
 env:
   FLUTTER_VERSION: "3.38.9"
-  XCODE_VERSION: ${{ github.event.inputs.xcode_version || '27.2' }}
+  XCODE_VERSION: ${{ github.event.inputs.xcode_version || (!github.event.inputs.runner && vars.IOS_FALLBACK_RUNNER && contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && vars.IOS_FALLBACK_XCODE) || '27.2' }}
   PROJECT_TYPE: "flutter"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # 배포 모드 결정 (우선순위: 수동 dispatch input > repo variable IOS_DEPLOY_MODE > 폴백 testflight_only)
@@ -53,7 +53,7 @@ env:
 jobs:
   prepare-build:
     name: 환경 설정 및 준비
-    runs-on: ${{ github.event.inputs.runner || 'xcode-27' }}
+    runs-on: ${{ github.event.inputs.runner || (vars.IOS_FALLBACK_RUNNER && vars.IOS_FALLBACK_XCODE && contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && vars.IOS_FALLBACK_RUNNER) || 'xcode-27' }}
     # CHANGELOG 워크플로우가 성공한 경우에만 실행
     if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name != 'workflow_run' }}
 
@@ -230,7 +230,7 @@ jobs:
 
   build-ios:
     name: iOS 앱 빌드
-    runs-on: ${{ github.event.inputs.runner || 'xcode-27' }}
+    runs-on: ${{ github.event.inputs.runner || (vars.IOS_FALLBACK_RUNNER && vars.IOS_FALLBACK_XCODE && contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && vars.IOS_FALLBACK_RUNNER) || 'xcode-27' }}
     needs: prepare-build
 
     steps:
@@ -623,24 +623,3 @@ jobs:
         run: |
           python3 .github/scripts/store_review.py queue-record --platform ios --action "$ACTION" \
             --version "$VERSION" --build "$BUILD" --sha "$COMMIT_SHA"
-
-  runner-help:
-    name: Explain a missing runner
-    needs: [prepare-build, build-ios, deploy-testflight]
-    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-      checks: read
-    steps:
-      - name: Checkout scripts
-        uses: actions/checkout@v5
-        with:
-          sparse-checkout: .github/scripts
-
-      - name: Explain
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 .github/scripts/ios_runner_help.py
