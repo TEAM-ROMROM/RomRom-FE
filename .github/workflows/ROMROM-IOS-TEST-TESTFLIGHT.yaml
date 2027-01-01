@@ -47,14 +47,14 @@ on:
 
 env:
   FLUTTER_VERSION: "3.38.9"
-  XCODE_VERSION: ${{ github.event.inputs.xcode_version || (!github.event.inputs.runner && vars.IOS_FALLBACK_RUNNER && contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && vars.IOS_FALLBACK_XCODE) || '27.2' }}
+  XCODE_VERSION: ${{ github.event.inputs.xcode_version || (!github.event.inputs.runner && vars.IOS_FALLBACK_RUNNER && github.run_attempt > 1 && fromJSON(vars.IOS_RUNNER_MAX_ATTEMPTS || '6') > 1 && (github.run_attempt >= 8 || github.run_attempt >= fromJSON(vars.IOS_RUNNER_MAX_ATTEMPTS || '6')) && vars.IOS_FALLBACK_XCODE) || '27.2' }}
   PROJECT_TYPE: "flutter"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   prepare-test-build:
     name: 테스트 빌드 준비
-    runs-on: ${{ github.event.inputs.runner || (vars.IOS_FALLBACK_RUNNER && vars.IOS_FALLBACK_XCODE && contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && vars.IOS_FALLBACK_RUNNER) || 'xcode-27' }}
+    runs-on: ${{ github.event.inputs.runner || (vars.IOS_FALLBACK_RUNNER && vars.IOS_FALLBACK_XCODE && github.run_attempt > 1 && fromJSON(vars.IOS_RUNNER_MAX_ATTEMPTS || '6') > 1 && (github.run_attempt >= 8 || github.run_attempt >= fromJSON(vars.IOS_RUNNER_MAX_ATTEMPTS || '6')) && vars.IOS_FALLBACK_RUNNER) || 'xcode-27' }}
 
     outputs:
       version: ${{ steps.test_version.outputs.version }}
@@ -317,7 +317,7 @@ jobs:
 
   build-ios-test:
     name: iOS 테스트 빌드
-    runs-on: ${{ github.event.inputs.runner || (vars.IOS_FALLBACK_RUNNER && vars.IOS_FALLBACK_XCODE && contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && vars.IOS_FALLBACK_RUNNER) || 'xcode-27' }}
+    runs-on: ${{ github.event.inputs.runner || (vars.IOS_FALLBACK_RUNNER && vars.IOS_FALLBACK_XCODE && github.run_attempt > 1 && fromJSON(vars.IOS_RUNNER_MAX_ATTEMPTS || '6') > 1 && (github.run_attempt >= 8 || github.run_attempt >= fromJSON(vars.IOS_RUNNER_MAX_ATTEMPTS || '6')) && vars.IOS_FALLBACK_RUNNER) || 'xcode-27' }}
     needs: prepare-test-build
 
     outputs:
@@ -736,7 +736,7 @@ jobs:
 
   deploy-testflight-test:
     name: TestFlight 테스트 배포
-    runs-on: ${{ github.event.inputs.runner || (vars.IOS_FALLBACK_RUNNER && vars.IOS_FALLBACK_XCODE && contains(fromJSON('["2","4","6","8"]'), github.run_attempt) && vars.IOS_FALLBACK_RUNNER) || 'xcode-27' }}
+    runs-on: ${{ github.event.inputs.runner || (vars.IOS_FALLBACK_RUNNER && vars.IOS_FALLBACK_XCODE && github.run_attempt > 1 && fromJSON(vars.IOS_RUNNER_MAX_ATTEMPTS || '6') > 1 && (github.run_attempt >= 8 || github.run_attempt >= fromJSON(vars.IOS_RUNNER_MAX_ATTEMPTS || '6')) && vars.IOS_FALLBACK_RUNNER) || 'xcode-27' }}
     needs: [prepare-test-build, build-ios-test]
 
     steps:
